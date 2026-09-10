@@ -2,9 +2,9 @@ import {
   OAuthClientInformationSchema,
   OAuthTokensSchema,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { creditStatusSchema } from "@repo/checkin/credit-status";
+import { guestId } from "@repo/checkin/types";
 import { z } from "zod";
-import { creditStatusSchema } from "@/domain/credit-status";
-import { guestId } from "@/domain/types";
 
 export const boardSchema = z.object({
   capacity: z.number().int().positive(),

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { reconcileGuests } from "@/domain/reconcile";
+import { reconcileGuests } from "@repo/checkin/reconcile";
 import type { Ledger } from "./hosted-schema";
 import { updateLedger } from "./hosted-store";
 import { openLuma } from "./luma-connection";

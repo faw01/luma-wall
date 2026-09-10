@@ -1,0 +1,32 @@
+{
+  "name": "@repo/checkin",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./board-snapshot": "./board-snapshot.ts",
+    "./checkin": "./checkin.ts",
+    "./credit-email": "./credit-email.ts",
+    "./credit-report": "./credit-report.ts",
+    "./credit-status": "./credit-status.ts",
+    "./credits": "./credits.ts",
+    "./ingest": "./ingest.ts",
+    "./luma": "./luma.ts",
+    "./reconcile": "./reconcile.ts",
+    "./signature": "./signature.ts",
+    "./types": "./types.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.1"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  }
+}

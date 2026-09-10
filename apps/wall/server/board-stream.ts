@@ -1,6 +1,6 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
-import type { BoardSnapshot } from "@/domain/board-snapshot";
+import type { BoardSnapshot } from "@repo/checkin/board-snapshot";
 import { creditEmailDeliveryEnabled } from "./config";
 import {
   claimLumaSession,

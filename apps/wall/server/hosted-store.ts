@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { BoardSnapshot } from "@/domain/board-snapshot";
-import { renderCreditEmail } from "@/domain/credit-email";
+import type { BoardSnapshot } from "@repo/checkin/board-snapshot";
+import { renderCreditEmail } from "@repo/checkin/credit-email";
 import { readJson, updateJson } from "./blob-json";
 import { creditEmailDeliveryEnabled, creditRedeemUrl, EVENT } from "./config";
 import { type Ledger, ledgerPath, ledgerSchema } from "./hosted-schema";

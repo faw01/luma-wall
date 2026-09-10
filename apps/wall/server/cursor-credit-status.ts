@@ -1,6 +1,6 @@
 import "server-only";
+import type { CreditCheck } from "@repo/checkin/credit-status";
 import { z } from "zod";
-import type { CreditCheck } from "@/domain/credit-status";
 
 const responseSchema = z.object({
   description: z.string().optional(),

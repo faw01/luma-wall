@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { creditReport } from "../domain/credit-report";
+import { creditReport } from "@repo/checkin/credit-report";
 import { readLedger } from "../server/hosted-store";
 
 async function main() {

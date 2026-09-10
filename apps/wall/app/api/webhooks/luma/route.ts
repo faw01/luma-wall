@@ -1,5 +1,5 @@
+import { verifyLumaSignature } from "@repo/checkin/signature";
 import { after } from "next/server";
-import { verifyLumaSignature } from "@/domain/signature";
 import { syncHostedLuma } from "@/server/hosted-luma";
 import { deliverHostedCredits } from "@/server/hosted-store";
 export const runtime = "nodejs";

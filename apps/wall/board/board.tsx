@@ -1,8 +1,8 @@
 "use client";
+import { boardSnapshotSchema } from "@repo/checkin/board-snapshot";
+import { WAITING_PROMPT } from "@repo/checkin/types";
 import { domAnimation, LazyMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { boardSnapshotSchema } from "@/domain/board-snapshot";
-import { WAITING_PROMPT } from "@/domain/types";
 import { newArrivals } from "./arrivals";
 import { Counter } from "./counter";
 import { Stage, type StagePoint } from "./stage";

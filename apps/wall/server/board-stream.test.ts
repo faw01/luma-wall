@@ -1,5 +1,5 @@
+import { emptyBoard } from "@repo/checkin/checkin";
 import { expect, it, vi } from "vitest";
-import { emptyBoard } from "@/domain/checkin";
 import { boardEvents } from "./board-stream";
 import { claimLumaSession, releaseLuma } from "./hosted-luma";
 import { openLuma } from "./luma-connection";

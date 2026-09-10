@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
+import { emptyBoard } from "@repo/checkin/checkin";
 import { get, put } from "@vercel/blob";
-import { emptyBoard } from "../domain/checkin";
 import { ledgerSchema } from "../server/hosted-schema";
 
 const CSV_LINE_BREAK_PATTERN = /\r?\n/;

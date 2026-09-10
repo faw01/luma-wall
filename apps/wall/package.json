@@ -25,10 +25,12 @@
     "nodemailer": "10.0.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "react-email": "6.9.5",
     "server-only": "0.0.1",
     "zod": "4.6.1"
   },
   "devDependencies": {
+    "@repo/checkin": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4",

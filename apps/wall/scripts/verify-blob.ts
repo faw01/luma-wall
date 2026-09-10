@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { emptyBoard } from "@repo/checkin/checkin";
+import { ingestWebhook } from "@repo/checkin/ingest";
 import { del, get, put } from "@vercel/blob";
-import { emptyBoard } from "../domain/checkin";
-import { ingestWebhook } from "../domain/ingest";
 import { readJson, updateJson } from "../server/blob-json";
 import { boardSchema } from "../server/hosted-schema";
 
