@@ -1,85 +1,50 @@
 ---
 name: verify-checkin-board
-description: Drive the Grok Bot KL door board and Luma webhook path. Use when proving the projector page, demo check-ins, signature verification, or guest idempotency.
+description: Drive the Grok Bot KL wall and its hosted Luma path. Use when proving the projector page, the login gate, the live stream, the signed webhook refresh, or the credit pool.
 ---
 
-# Verify the KL check-in board
+# Verify the KL check-in wall
 
-The user-facing surface is a fullscreen web page at `/` plus two HTTP endpoints: `GET /api/board` and `POST /api/webhooks/luma`. Demo mode is client-only. Live mode reads the board snapshot.
+The app lives in `apps/wall`. Surfaces: `/login`, `/` (password session), `GET /api/board`, `GET /api/board/stream` (server-sent events), `POST /api/luma/sync`, `POST /api/webhooks/luma`. The ledger is a private Vercel Blob file selected by `BOARD_BLOB_PREFIX`. There is no demo mode.
 
 ## Launch
 
-Default door process (already used for Preview):
-
 ```bash
-npm run dev
+cd apps/wall && bun run dev
 ```
 
-Ready when `http://127.0.0.1:47821/api/board` returns JSON. Teardown that instance only if this run started it. Kill the tmux session or PID you created, never `pkill node`.
+Ready when `http://127.0.0.1:47821/login` answers 200. Stop only the process you started; never `pkill node`.
 
-Isolated verification instance (preferred when the door process must stay up). Next.js allows only one `next dev` per checkout, so isolate with a production server:
-
-```bash
-npm run build
-export VERIFY_PORT=47831
-export BOARD_DATA_FILE="/tmp/checkin-verify-$RUN_ID/board.json"
-export LUMA_WEBHOOK_SECRET=whsec_verify
-export CREDIT_CODES=GB-001,GB-002
-npx next start --port "$VERIFY_PORT" --hostname 127.0.0.1
-```
-
-Ready when `GET http://127.0.0.1:$VERIFY_PORT/api/board` returns `checkedIn`. Stop that PID on cleanup.
+For an isolated run, point `BOARD_BLOB_PREFIX` at a fresh namespace in a copy of `.env.local`, seed it with `bun run credits:import` (the importer refuses to overwrite an existing ledger), and start `bun run build` then `bun run start`.
 
 ## Doctor
 
 ```bash
-RUN_ID=manual .cursor/skills/verify-checkin-board/scripts/doctor.sh
+.cursor/skills/verify-checkin-board/scripts/doctor.sh
 ```
 
-The script checks that the target URL answers, that `/api/board` is JSON with `checkedIn` and `capacity`, and that `npm test` is green. If any check fails, do not drive the instance.
+Checks that `/login` answers, that `/` redirects to `/login`, that `/api/board` refuses without a session, and that `bun run test` is green from the repo root. Do not drive an instance that fails doctor.
 
 ## Drive
 
-Web UI: open `/` or `/?demo=1`. Stable handles:
+Web UI: open `/login`, enter the wall password, submit. Then on `/`:
 
-- `main.board` with `data-mode="demo"` or `data-mode="live"`
-- `[aria-label="Check-in count"]` for `000/100`
-- `[role="status"]` for the prompt line
-- `[aria-label="Keyboard shortcuts"]` after `?`
+- `main.board` is the stage; `.stage[data-scene]` names the composition and `?scene=<id>` pins one (ids in `apps/wall/board/scenes.ts`).
+- `.count` holds the digits; `[role="status"]` holds the prompt line.
+- `.welcome` appears for about four seconds per arrival with `.welcome-name`.
+- `F` toggles fullscreen.
 
-Key: `F` fullscreen. Demo controls have been removed. `?scene=<id>` selects the opening composition; the slideshow continues every 14 seconds.
+Live path: `GET /api/board/stream` with the session cookie emits `snapshot`, `heartbeat` and `connection` events. `POST /api/luma/sync` (same origin, session) forces a roster refresh.
 
-Webhooks: `POST /api/webhooks/luma` with header `Webhook-Signature: t=<unix>,v1=<hex>` over the raw body. Sign with `.cursor/skills/verify-checkin-board/scripts/sign-webhook.mjs`.
+Webhook: `POST /api/webhooks/luma` with `Webhook-Signature: t=<unix>,v1=<hex>` over the raw body, signed with `scripts/sign-webhook.mjs`. A valid signature answers `{ ok: true }` and schedules a refresh; a missing or wrong signature answers 401; with `LUMA_WEBHOOK_SECRET` unset it answers 503.
 
-```bash
-BODY='{"type":"guest.updated","data":{"id":"gst-faw","user_email":"faw@example.com","user_first_name":"faw","event_tickets":[{"id":"tkt-1","checked_in_at":"2026-09-03T12:00:00.000Z"}]}}'
-SIG="$(node .cursor/skills/verify-checkin-board/scripts/sign-webhook.mjs --secret "$LUMA_WEBHOOK_SECRET" --body "$BODY")"
-curl -sS -D - -H "Webhook-Signature: $SIG" -H "Content-Type: application/json" --data "$BODY" "$BASE/api/webhooks/luma"
-```
+Credits: `bun run verify:blob`, `bun run luma:verify` and `bun run verify:email` in `apps/wall` exercise the pool, the Luma read and the mail path without touching production data. Never point a verification run at a real mail sender.
 
 ## Evidence
 
-Write proof under `/tmp/checkin-verify-evidence/<run-id>/`. Keep:
-
-- the HTTP request and response for each webhook POST
-- `GET /api/board` before and after
-- a screenshot of `/` and of `/?demo=1` after a guest appears
-- `npm test` output for the idempotency suite
-
-Proof standards:
-
-- Drive the real page and the real webhook route. Do not call `ingestWebhook` from a scratch script and call that a UI proof.
-- Capture the action and the resulting count/prompt, not only the last screenshot.
-- Duplicate POSTs must keep `checkedIn` unchanged and return `result: "duplicate"`.
-- A missing or wrong signature must be `401` and must not increment the board.
-
-## Cleanup
-
-Stop only the isolated `next dev` this run started. Leave `/tmp/checkin-verify-evidence/` in place. Delete `/tmp/checkin-verify-$RUN_ID/` data dirs if you created them.
+Write proof under `/tmp/checkin-verify-evidence/<run-id>/`: HTTP transcripts for each webhook POST, board snapshots before and after, screenshots of `/` after an arrival, and the test output. Drive the real page and the real routes; a scratch script calling internals is not a UI proof.
 
 ## Helpers
 
 - `.cursor/skills/verify-checkin-board/scripts/doctor.sh`
 - `.cursor/skills/verify-checkin-board/scripts/sign-webhook.mjs --secret whsec_… --body '<raw json>'`
-
-Feature recipes live in `features/`.

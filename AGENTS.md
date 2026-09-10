@@ -1,9 +1,9 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# AGENTS.md
 
-# This is NOT the Next.js you know
+Turborepo managed with bun. `apps/wall` is the Next.js 16 app; `packages/*` are `@repo/*` workspaces. Declare every package you import in that workspace's package.json.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+Commands from the root: `bun install`, `bun run dev`, `bun run build`, `bun run test`, `bun run typecheck`, `bun run check`, `bun run fix`, `bun run doctor`. Operator commands run inside `apps/wall`; see `docs/operating-the-wall.md`.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+Skills live in `.agents/skills`. Commit with the `commit` skill: Conventional Commits, one logical change per commit, message checked with `python3 .agents/skills/commit/scripts/check_message.py -` before committing, no attribution trailers. Prose follows the `deslop` skill. Code follows the `headroom` skill.
 
-<!-- END:nextjs-agent-rules -->
+The pre-commit hook runs `ultracite fix` over the whole tree, so every commit must leave the tree lint-clean.
