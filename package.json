@@ -1,44 +1,31 @@
 {
-  "name": "grokbot-live",
-  "version": "0.1.0",
+  "name": "luma-wall",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev --port 47821 --hostname 127.0.0.1",
-    "build": "next build",
-    "start": "next start --port 47821 --hostname 127.0.0.1",
-    "test": "vitest run",
-    "credits:export": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-export.ts",
-    "credits:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-check-credits.ts",
-    "luma:connect": "node scripts/luma-connect.mjs",
-    "credits:import": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-seed.ts",
-    "verify:blob": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-blob.ts",
-    "verify:email": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-email.ts",
-    "luma:verify": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-luma-hosted.ts",
-    "luma:publish-connection": "NODE_OPTIONS=--conditions=react-server tsx scripts/luma-publish-connection.ts"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "1.29.0",
-    "@vercel/blob": "2.8.0",
-    "motion": "^13.2.0",
-    "next": "16.3.4",
-    "nodemailer": "10.0.3",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "server-only": "0.0.1",
-    "zod": "4.6.1"
+    "build": "turbo build",
+    "check": "ultracite check",
+    "clean": "git clean -xdf node_modules",
+    "dev": "turbo dev",
+    "doctor": "react-doctor --no-telemetry",
+    "fix": "ultracite fix",
+    "prepare": "lefthook install",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/nodemailer": "8.0.1",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "playwright": "^1.55.0",
-    "tailwindcss": "^4",
-    "tsx": "4.23.13",
+    "@biomejs/biome": "2.5.10",
+    "lefthook": "^2.1.9",
+    "react-doctor": "^0.9.13",
+    "turbo": "^2.10.12",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "ultracite": "7.10.7"
   },
+  "packageManager": "bun@1.4.0",
   "engines": {
     "node": "22.x"
   }

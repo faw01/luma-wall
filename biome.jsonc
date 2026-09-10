@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/next",
+    "ultracite/biome/type-aware"
+  ],
+  "linter": {
+    "rules": {
+      "correctness": {
+        // Biome's resolver cannot follow Bun's node_modules layout
+        "noUnresolvedImports": "off",
+        // Next.js (bundler resolution) rejects .ts/.tsx import extensions
+        "useImportExtensions": "off"
+      },
+      "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": {
+            "style": "type"
+          }
+        }
+      }
+    }
+  },
+  "files": {
+    "includes": [
+      "!**/*.svg",
+      "!**/shapes.generated.ts",
+      "!**/next-env.d.ts",
+      "!**/.next",
+      "!**/.turbo",
+      "!.agents",
+      "!.claude",
+      "!.cursor"
+    ]
+  }
+}

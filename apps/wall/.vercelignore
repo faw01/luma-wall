@@ -1,0 +1,12 @@
+data
+.env*
+outputs
+work
+docs
+scripts/reference
+.git
+.cursor
+.claude
+.agents
+**/*.test.ts
+**/*.test.mjs
