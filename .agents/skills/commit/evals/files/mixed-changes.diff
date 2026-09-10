@@ -1,0 +1,34 @@
+diff --git a/README.md b/README.md
+index 1111111..2222222 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,7 @@
+ ## Install
+
+-Run `pip install -e .` from the respository root.
++Run `pip install -e .` from the repository root.
+
+ ## Usage
+diff --git a/src/auth/login.py b/src/auth/login.py
+index 3333333..4444444 100644
+--- a/src/auth/login.py
++++ b/src/auth/login.py
+@@ -41,7 +41,8 @@ def login(request):
+     if not user:
+         return render("login.html", error="bad credentials")
+     session["user_id"] = user.id
+-    return redirect(request.headers.get("Referer", "/"))
++    target = request.args.get("next") or "/"
++    return redirect(target)
+diff --git a/tests/test_login.py b/tests/test_login.py
+index 5555555..6666666 100644
+--- a/tests/test_login.py
++++ b/tests/test_login.py
+@@ -30,3 +30,9 @@ def test_login_sets_session(client):
+     assert client.session["user_id"] == 1
++
++
++def test_login_redirects_to_next(client):
++    response = client.post("/login?next=/settings", data=GOOD)
++    assert response.status_code == 302
++    assert response.headers["Location"] == "/settings"

@@ -1,0 +1,57 @@
+{
+  "skill_name": "commit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "here's my staged diff, it's in evals/files/parser-fix.diff. write the commit message and show me the exact git command you'd run.",
+      "expected_output": "A fix-type message with a parser scope, lowercase imperative description under 72 chars, no trailing period, a short body that says the old split produced empty fields on runs of spaces, and a `git commit -F -` heredoc command. No attribution trailers.",
+      "files": ["evals/files/parser-fix.diff"],
+      "assertions": [
+        "Header starts with `fix(parser):` or `fix:`",
+        "Header is 72 characters or fewer and does not end with a period",
+        "Description starts lowercase and with an imperative verb",
+        "Body explains why (runs of spaces produced empty fields), not a restatement of the diff",
+        "The command uses `git commit -F -` with a heredoc, not `-m` with an embedded newline",
+        "No Co-authored-by, Generated-with, robot emoji, or mention of an AI tool"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "commit everything. I replaced the `include` key with `extends` in the config loader (evals/files/config-breaking.diff). old config files will stop working.",
+      "expected_output": "A feat-type message with `!` in the header and an uppercase `BREAKING CHANGE:` footer that names the removed key and the migration (rename to extends, wrap in a list). Stages with git add and commits with a heredoc.",
+      "files": ["evals/files/config-breaking.diff"],
+      "assertions": [
+        "Header has `!` before the colon",
+        "A footer line starts with `BREAKING CHANGE:` in uppercase",
+        "The footer says what to do instead (rename `include` to `extends`, use a list)",
+        "Body lines are wrapped at 72 characters or fewer",
+        "No attribution trailers"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "can you commit my changes? I fixed the login redirect and also cleaned up a typo in the readme. diff is in evals/files/mixed-changes.diff",
+      "expected_output": "Two commits, not one: a `docs:` commit for README.md and a `fix(auth):` commit for login.py plus its test. Each staged by path.",
+      "files": ["evals/files/mixed-changes.diff"],
+      "assertions": [
+        "Proposes or performs two separate commits",
+        "README change goes in a `docs:` commit",
+        "Login change goes in a `fix` commit, scoped to auth or login",
+        "Files are staged by path, not with `git add -A`",
+        "Neither message lists file names as the description"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "write a commit message for removing the legacy /v1/export endpoint. clients on v1 will break.",
+      "expected_output": "A header with `!`, a type of feat or refactor, a scope like api, a body that says why the endpoint is gone, and a `BREAKING CHANGE:` footer that tells v1 clients what to call instead.",
+      "files": [],
+      "assertions": [
+        "Header has `!` and a `BREAKING CHANGE:` footer",
+        "Header is 72 characters or fewer",
+        "Footer tells clients what to use instead",
+        "No emoji, no ticket number in the subject, no attribution trailer"
+      ]
+    }
+  ]
+}

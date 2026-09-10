@@ -1,0 +1,32 @@
+diff --git a/src/config.py b/src/config.py
+index 7d1e2f3..a4b5c6d 100644
+--- a/src/config.py
++++ b/src/config.py
+@@ -18,12 +18,16 @@ class ConfigError(Exception):
+
+ def load(path: Path) -> dict:
+     data = json.loads(path.read_text())
+-    include = data.pop("include", None)
+-    if include:
+-        base = load(path.parent / include)
+-        data = {**base, **data}
++    extends = data.pop("extends", [])
++    if isinstance(extends, str):
++        raise ConfigError(f"{path}: `extends` must be a list of paths")
++    merged: dict = {}
++    for name in extends:
++        merged.update(load(path.parent / name))
++    data = {**merged, **data}
+     return data
+diff --git a/docs/config.md b/docs/config.md
+index 9e8d7c6..b5a4f3e 100644
+--- a/docs/config.md
++++ b/docs/config.md
+@@ -4,6 +4,6 @@
+-Use `include` to pull in one base file:
++Use `extends` to layer base files. Later entries win:
+
+ ```json
+-{ "include": "base.json", "port": 8080 }
++{ "extends": ["base.json", "team.json"], "port": 8080 }
+ ```

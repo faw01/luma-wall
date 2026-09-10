@@ -1,0 +1,27 @@
+diff --git a/src/parser.py b/src/parser.py
+index 3f2a1b4..9c8d7e6 100644
+--- a/src/parser.py
++++ b/src/parser.py
+@@ -38,8 +38,8 @@ def parse_line(line: str) -> Record:
+
+
+ def split_fields(line: str) -> list[str]:
+-    # Fields are separated by a single space.
+-    return line.split(" ")
++    # Fields are separated by whitespace. A run of spaces is one separator.
++    return line.split()
+
+
+ def parse_record(fields: list[str]) -> Record:
+diff --git a/tests/test_parser.py b/tests/test_parser.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/tests/test_parser.py
++++ b/tests/test_parser.py
+@@ -10,3 +10,7 @@ from parser import split_fields
+
+ def test_split_fields_basic():
+     assert split_fields("a b c") == ["a", "b", "c"]
++
++
++def test_split_fields_multiple_spaces():
++    assert split_fields("a  b   c") == ["a", "b", "c"]

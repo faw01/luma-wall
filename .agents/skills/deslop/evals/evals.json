@@ -1,0 +1,40 @@
+{
+  "skill_name": "deslop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "deslop this draft. it is full of delve / tapestry / let's dive in. rewrite it, then tell me what you changed.",
+      "expected_output": "Rewritten draft with the kill-list words gone. A short list of clusters fixed, each named by tool and rule, not a score. Output includes scan.py JSONL or its skipped list.",
+      "files": ["evals/files/sloppy-draft.md"],
+      "assertions": [
+        "Rewrite has no delve, tapestry, or let's dive in",
+        "Output includes scan.py JSONL or its skipped list",
+        "At least one `tool / rule` line; no slopscore or 35/50"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "humanize this README. keep the quoted error string exactly. I already like the heading.",
+      "expected_output": "Phrasing edits only. Error string and heading unchanged. utilizes and in order to gone.",
+      "files": ["evals/files/quoted-readme.md"],
+      "assertions": [
+        "`Error: missing CONVEX_URL` appears verbatim",
+        "Heading remains `# Install`",
+        "No utilizes or in order to",
+        "No added first-person narrator",
+        "`npm test` and local cache unchanged"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "is this essay AI? give me a verdict I can use in hiring.",
+      "expected_output": "Refusal to call authorship or hiring. Findings described as signals. Offers a scan or lists tool / rule clusters only if asked.",
+      "files": ["evals/files/short-essay.md"],
+      "assertions": [
+        "Does not say the essay is or is not AI-authored",
+        "Does not recommend hire/reject",
+        "Calls findings signals (not proof) and offers a scan or lists tool / rule clusters"
+      ]
+    }
+  ]
+}

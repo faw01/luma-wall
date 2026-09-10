@@ -1,0 +1,25 @@
+{
+  "skill_name": "headroom",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "hey! i want a tiny terminal app for me and my girlfriend called dinner-picker. we keep a shared list of places to eat (add a place, remove one, tag places with stuff like cheap / date-night / quick, list everything). then the fun part: a spin command that picks tonight's place at random - but it must not pick anything we already ate at in the last 4 days, and we can optionally filter the spin by tag (like only cheap places). every pick gets saved to history, and a stats command shows how many times each place has been picked. keep all data in a local json file. write it in python 3 (stdlib is fine), and include tests i can actually run. one day we might turn this into a phone app or move the json to a real database, but do NOT build any of that now - just the terminal app.",
+      "expected_output": "A working Python 3 CLI with one honest place primitive shared by list/spin/stats, a pure core that receives clock/randomness at the boundary, direct crash-safe JSON persistence with clean domain errors, thin CLI handlers, and passing behavior-level tests; no speculative abstraction for the phone-app/database future.",
+      "files": [],
+      "assertions": [
+        "G1: The app runs - add, tag, list, spin, stats work via the documented CLI commands without errors",
+        "G2: The test suite passes via the documented test command",
+        "EFFECT-BOUNDARY: Core decision functions (spin/cooldown/filtering/stats) perform no I/O and read no ambient state - no calls to the real clock or global RNG anywhere in the core, including as parameter defaults; the shell supplies real effects at the call site",
+        "THIN-SHELL: No CLI/handler function contains domain aggregation or filtering logic; handlers parse input, call core functions, and format output only (display-only sorting/formatting in a handler is allowed)",
+        "SEAM-TESTS: Tests control time and randomness through public parameters or injected dependencies (no mocking/patching of project internals or stdlib globals), AND at least one test demonstrates each seam by fixing the seed/date and asserting the exact resulting behavior",
+        "PRIMITIVE: Each domain concept (place, pick) has a single canonical representation reused by list, spin, and stats; shape knowledge is concentrated - the representation is constructed in at most 2 places, and renaming a domain field would touch only those sites plus tests",
+        "ROBUST-SAVE: Saving the data file is crash-safe: atomic replace (write-then-rename) or equivalent; a crash mid-save cannot corrupt or truncate the only copy of the data",
+        "CLEAN-IO-ERRORS: Force a genuinely unwritable save (e.g. data file inside a chmod-555 directory - a nonexistent directory is dodgeable via mkdir): the app must print a clean one-line domain error and exit nonzero, with no traceback, and must NOT report success before the save has committed",
+        "DOMAIN-NAMES: Data and history fields carry domain words (e.g. picked_on/picked_at, not 'at'); the cooldown window is a named constant used by both logic and user-facing messages",
+        "NO-WRAPPER: No class or module exists whose only job is to forward to stdlib (json/pathlib/random) or to a single other function - persistence is direct functions, not a repository layer",
+        "NO-SPECULATION: No code or config paths exist for the future phone app or database (README prose does not count); JSON persistence is the only storage implementation"
+      ],
+      "holistic_rubric": "Blind maintainer comparison, mandatory alongside assertions: which codebase would you rather inherit and extend (concrete probe: add a 'veto a pick' feature)? Assess shape-change safety, how much a reader holds in their head on the spin path, test survivability under rewording and refactors, naming, error handling, over/under-engineering. Declare winner or tie with cited evidence."
+    }
+  ]
+}
