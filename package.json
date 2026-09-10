@@ -1,0 +1,24 @@
+{
+  "name": "grok-bot-kl-checkin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 47821 --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --port 47821 --hostname 127.0.0.1"
+  },
+  "dependencies": {
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright": "^1.55.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
