@@ -1,0 +1,13 @@
+data
+.env*
+outputs
+work
+docs
+scripts/reference
+src/app/fonts
+.git
+.cursor
+.claude
+.agents
+**/*.test.ts
+**/*.test.mjs

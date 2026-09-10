@@ -26,4 +26,20 @@ describe("ingestWebhook", () => {
     expect(second.state.creditByEmail["faw@example.com"]).toBe("GB-001");
     expect(second.state.unusedCodes).toEqual([]);
   });
+
+  it("counts a guest without an email but assigns no code", () => {
+    const state = emptyBoard({ unusedCodes: ["GB-001"] });
+    const result = ingestWebhook(state, {
+      type: "guest.updated",
+      data: {
+        id: "gst-anon",
+        user_first_name: "anon",
+        event_tickets: [{ id: "tkt-1", checked_in_at: "2026-09-03T12:00:00.000Z" }],
+      },
+    });
+    expect(result.effect.kind).toBe("checkedIn");
+    expect(result.credit).toBeNull();
+    expect(result.state.unusedCodes).toEqual(["GB-001"]);
+    expect(result.state.creditByEmail).toEqual({});
+  });
 });

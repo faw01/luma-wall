@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+const display = Geist({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 export const metadata: Metadata = {
-  title: "Grok Bot KL · Check-ins",
-  description: "Door display for the Grok Bot Meetup Kuala Lumpur.",
+  title: "Grokbot Meetup Kuala Lumpur",
+  robots: { index: false, follow: false },
 };
-
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en" className={`${geistMono.variable} h-full`}>
-      <body className="h-full overflow-hidden">{children}</body>
-    </html>
-  );
+  return <html lang="en" className={`${display.variable} h-full`}><body className="h-full overflow-hidden antialiased">{children}</body></html>;
 }

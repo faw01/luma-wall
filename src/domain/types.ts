@@ -1,3 +1,5 @@
+import type { CreditStatus } from "./creditStatus";
+
 export type GuestId = string & { readonly __brand: "GuestId" };
 
 export function guestId(value: string): GuestId {
@@ -15,12 +17,27 @@ export type CheckIn = {
   checkedInAt: number;
 };
 
+export type CreditEmailStatus = "sent" | "failed" | "skipped" | "sending";
+
+export type CreditEmailRecord = {
+  status: CreditEmailStatus;
+  /** Unix ms when the send was attempted. */
+  at: number;
+  /** Provider message id when the send succeeded. */
+  id?: string;
+  /** Provider or network error when it failed. */
+  error?: string;
+};
+
 export type BoardState = {
   capacity: number;
   checkIns: CheckIn[];
   lastPrompt: string;
   creditByEmail: Record<string, string>;
   unusedCodes: string[];
+  creditStatuses: Record<string, CreditStatus>;
+  /** Keyed by normalised email. Only guests who received a code appear here. */
+  creditEmails: Record<string, CreditEmailRecord>;
 };
 
 export type CheckInEffect =

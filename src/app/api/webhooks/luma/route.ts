@@ -1,39 +1,15 @@
-import { ingestPayload } from "@/server/store";
-import { lumaWebhookSecret } from "@/server/config";
+import { after } from "next/server";
 import { verifyLumaSignature } from "@/domain/signature";
-
+import { syncHostedLuma } from "@/server/hostedLuma";
+import { deliverHostedCredits } from "@/server/hostedStore";
+export const runtime = "nodejs";
+export const maxDuration = 180;
 export async function POST(request: Request) {
-  const secret = lumaWebhookSecret();
-  if (!secret) {
-    return Response.json(
-      { ok: false, error: "LUMA_WEBHOOK_SECRET is not configured" },
-      { status: 503 },
-    );
-  }
-
+  const secret = process.env.LUMA_WEBHOOK_SECRET;
+  if (!secret || secret === "whsec_replace_me") return Response.json({ error: "Webhook disabled" }, { status: 503 });
   const body = await request.text();
-  const header = request.headers.get("webhook-signature");
-  const valid = verifyLumaSignature({
-    secret,
-    header,
-    body,
-    nowMs: Date.now(),
-  });
-  if (!valid) {
-    return Response.json({ ok: false, error: "invalid signature" }, { status: 401 });
-  }
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(body);
-  } catch {
-    return Response.json({ ok: true, result: "ignored" });
-  }
-
-  const { effect, credit } = ingestPayload(payload);
-  return Response.json({
-    ok: true,
-    result: effect.kind,
-    credit: credit?.kind ?? null,
-  });
+  if (body.length > 100_000) return new Response(null, { status: 413 });
+  if (!verifyLumaSignature({ secret, header: request.headers.get("webhook-signature"), body, nowMs: Date.now() })) return new Response(null, { status: 401 });
+  after(async () => { await syncHostedLuma(); await deliverHostedCredits(); });
+  return Response.json({ ok: true });
 }

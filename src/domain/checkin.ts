@@ -1,3 +1,4 @@
+import { normalizeEmail } from "./credits";
 import {
   DEFAULT_CAPACITY,
   WAITING_PROMPT,
@@ -15,6 +16,8 @@ export function emptyBoard(
     lastPrompt: WAITING_PROMPT,
     creditByEmail: {},
     unusedCodes: seed.unusedCodes ?? [],
+    creditEmails: {},
+    creditStatuses: {},
   };
 }
 
@@ -27,10 +30,10 @@ export function applyCheckIn(
   }
 
   const already = state.checkIns.find(
-    (entry) => entry.guestId === guest.guestId,
+    (entry) => entry.guestId === guest.guestId || (guest.email.trim() !== "" && normalizeEmail(entry.email) === normalizeEmail(guest.email)),
   );
   if (already) {
-    return { state, effect: { kind: "duplicate", guestId: guest.guestId } };
+    return { state, effect: { kind: "duplicate", guestId: already.guestId } };
   }
 
   const checkIn = {
@@ -48,8 +51,4 @@ export function applyCheckIn(
     },
     effect: { kind: "checkedIn", checkIn },
   };
-}
-
-export function formatCount(n: number): string {
-  return n.toString().padStart(3, "0");
 }

@@ -9,3 +9,8 @@
 # vercel
 .vercel
 
+
+# build output and dependencies
+/.next
+/node_modules
+/tsconfig.tsbuildinfo

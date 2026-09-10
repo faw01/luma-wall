@@ -23,7 +23,7 @@ export function ingestWebhook(
   }
 
   const applied = applyCheckIn(state, parsed.guest);
-  if (applied.effect.kind !== "checkedIn") {
+  if (applied.effect.kind !== "checkedIn" || parsed.guest.email.trim().length === 0) {
     return { state: applied.state, effect: applied.effect, credit: null };
   }
 

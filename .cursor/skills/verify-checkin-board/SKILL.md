@@ -47,7 +47,7 @@ Web UI: open `/` or `/?demo=1`. Stable handles:
 - `[role="status"]` for the prompt line
 - `[aria-label="Keyboard shortcuts"]` after `?`
 
-Keys: `D` demo/live, `Space` next demo guest, `R` reset demo, `F` fullscreen, `?` help, `Escape` close help.
+Key: `F` fullscreen. Demo controls have been removed. `?scene=<id>` selects the opening composition; the slideshow continues every 14 seconds.
 
 Webhooks: `POST /api/webhooks/luma` with header `Webhook-Signature: t=<unix>,v1=<hex>` over the raw body. Sign with `.cursor/skills/verify-checkin-board/scripts/sign-webhook.mjs`.
 

@@ -1,234 +1,85 @@
 "use client";
-
+import { LazyMotion, domAnimation } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatCount } from "@/domain/checkin";
 import { WAITING_PROMPT } from "@/domain/types";
-import { CharacterField } from "./CharacterField";
-import { DEMO_GUESTS } from "./demoGuests";
+import { newArrivals } from "./arrivals";
+import { boardSnapshotSchema } from "@/domain/boardSnapshot";
+import { Counter } from "./Counter";
+import { Stage, type StagePoint } from "./Stage";
+import { Welcome, type Arrival } from "./Welcome";
 
-type Snapshot = {
-  checkedIn: number;
-  capacity: number;
-  lastPrompt: string;
-  lastGuest: string | null;
-};
-
-const DEFAULT_CAPACITY = 100;
-
-function klClock(now: Date): string {
-  return new Intl.DateTimeFormat("en-MY", {
-    timeZone: "Asia/Kuala_Lumpur",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(now);
-}
-
+const CARD_POINT: StagePoint = { x: 0.5, y: 0.5 };
 export function Board() {
-  const demoIndex = useRef(0);
-  const [mode, setMode] = useState<"demo" | "live">("live");
-  const [demoRunning, setDemoRunning] = useState(false);
+  const timer = useRef(0);
+  const lastSeen = useRef<Set<string> | null>(null);
+  const currentArrival = useRef<string | null>(null);
+  const waiting = useRef<Arrival[]>([]);
+  const showing = useRef(false);
   const [checkedIn, setCheckedIn] = useState(0);
-  const [capacity, setCapacity] = useState(DEFAULT_CAPACITY);
   const [prompt, setPrompt] = useState(WAITING_PROMPT);
-  const [help, setHelp] = useState(false);
-  const [clock, setClock] = useState("");
-  const [flash, setFlash] = useState(false);
-
-  const announce = useCallback((name: string, count: number) => {
-    setCheckedIn(count);
-    setPrompt(`${name} just checked in`);
-    setFlash(true);
-    window.setTimeout(() => setFlash(false), 700);
-  }, []);
-
-  const resetDemo = useCallback(() => {
-    demoIndex.current = 0;
-    setCheckedIn(0);
-    setPrompt(WAITING_PROMPT);
-    setFlash(false);
-  }, []);
-
-  const nextDemoGuest = useCallback(() => {
-    if (demoIndex.current >= DEMO_GUESTS.length) {
-      setDemoRunning(false);
-      return;
-    }
-    const name = DEMO_GUESTS[demoIndex.current];
-    if (!name) {
-      return;
-    }
-    demoIndex.current += 1;
-    announce(name, demoIndex.current);
-  }, [announce]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("demo") === "1") {
-      setMode("demo");
-      setDemoRunning(true);
-    }
+  const [arrival, setArrival] = useState<Arrival | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
+  const showNext = useCallback(() => {
+    const next = waiting.current.shift();
+    showing.current = !!next;
+    setArrival(next ?? null);
+    currentArrival.current = next?.seed ?? null;
+    if (next) timer.current = window.setTimeout(showNext, waiting.current.length ? 2_600 : 4_200);
   }, []);
 
   useEffect(() => {
-    const tick = () => setClock(klClock(new Date()));
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
+    const source = new EventSource("/api/board/stream");
+    const snapshot = (event: MessageEvent<string>) => {
+      const parsed = boardSnapshotSchema.safeParse(JSON.parse(event.data));
+      if (!parsed.success) { setDisconnected(true); return; }
+      const data = parsed.data;
+      setCheckedIn(data.checkedIn); setPrompt(data.lastPrompt);
+      const active = new Set(data.recent.map((guest) => guest.seed));
+      const fresh = newArrivals(lastSeen.current, data.recent);
+      lastSeen.current = active;
+      waiting.current = waiting.current.filter((guest) => active.has(guest.seed));
+      for (const guest of fresh) waiting.current.push({ id: `${guest.seed}-${Date.now()}`, ...guest });
+      if (currentArrival.current && !active.has(currentArrival.current)) {
+        window.clearTimeout(timer.current); showing.current = false;
+        showNext();
+      } else if (!showing.current) showNext();
+    };
+    const heartbeat = (event: MessageEvent<string>) => {
+      const parsed: unknown = JSON.parse(event.data);
+      setDisconnected(typeof parsed !== "object" || parsed === null || !("at" in parsed) || typeof parsed.at !== "number" || Date.now() - parsed.at > 45_000);
+    };
+    const failed = () => setDisconnected(true);
+    source.addEventListener("snapshot", snapshot);
+    source.addEventListener("heartbeat", heartbeat);
+    source.addEventListener("connection", failed);
+    source.onerror = failed;
+    return () => source.close();
+  }, [showNext]);
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "f" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen().catch(() => undefined);
+    };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); window.clearTimeout(timer.current); };
   }, []);
-
-  useEffect(() => {
-    if (mode !== "demo" || !demoRunning) {
-      return;
-    }
-    const first = window.setTimeout(nextDemoGuest, 400);
-    const id = window.setInterval(nextDemoGuest, 2800);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(id);
-    };
-  }, [demoRunning, mode, nextDemoGuest]);
-
-  useEffect(() => {
-    if (mode !== "live") {
-      return;
-    }
-    let cancelled = false;
-    const pull = async () => {
-      try {
-        const response = await fetch("/api/board", { cache: "no-store" });
-        if (!response.ok) {
-          return;
-        }
-        const data = (await response.json()) as Snapshot;
-        if (cancelled) {
-          return;
-        }
-        setCapacity(data.capacity);
-        setCheckedIn(data.checkedIn);
-        setPrompt(data.lastPrompt);
-      } catch {
-        // keep last frame if the laptop drops the poll
-      }
-    };
-    void pull();
-    const id = window.setInterval(() => {
-      void pull();
-    }, 1000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [mode]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
-        setHelp((open) => !open);
-        return;
-      }
-      if (event.key === "Escape") {
-        if (help) {
-          setHelp(false);
-          return;
-        }
-        if (document.fullscreenElement) {
-          void document.exitFullscreen();
-        }
-        return;
-      }
-      if (event.key === "d" || event.key === "D") {
-        setMode((current) => {
-          const next = current === "demo" ? "live" : "demo";
-          if (next === "demo") {
-            setDemoRunning(true);
-          } else {
-            setDemoRunning(false);
-          }
-          return next;
-        });
-        return;
-      }
-      if (event.key === "r" || event.key === "R") {
-        if (mode === "demo") {
-          resetDemo();
-        }
-        return;
-      }
-      if (event.key === " " && mode === "demo") {
-        event.preventDefault();
-        nextDemoGuest();
-        return;
-      }
-      if (event.key === "f" || event.key === "F") {
-        if (document.fullscreenElement) {
-          void document.exitFullscreen();
-        } else {
-          void document.documentElement.requestFullscreen();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [help, mode, nextDemoGuest, resetDemo]);
-
-  const countLabel = `${formatCount(checkedIn)}/${capacity}`;
-
-  return (
-    <main
-      className="board"
-      data-mode={mode}
-      data-flash={flash ? "true" : "false"}
-    >
-      <CharacterField flash={flash} />
-      <div className="scanlines" aria-hidden="true" />
-      <div className="vignette" aria-hidden="true" />
-
-      <header className="hud-tr">
-        <p className="label">CHECK-INS</p>
-        <p className="count" aria-label="Check-in count">
-          {countLabel}
-        </p>
-        <p className="prompt" role="status" aria-live="polite">
-          <span className="caret">&gt;</span> {prompt}
-          <span className="blink">_</span>
-        </p>
+  return <LazyMotion features={domAnimation} strict>
+    <main className="board">
+      <Stage attention={arrival ? CARD_POINT : null} dimmed={arrival !== null} />
+      <header className="hud-title">
+        <p className="title-line">Grok Bot</p>
+        <p className="title-line">Kuala Lumpur Meetup</p>
+        <p className="title-line muted">Check in to claim your Grok Bot credits</p>
       </header>
-
-      <footer className="hud-bl">
-        <p className="prompt">
-          <span className="caret">&gt;</span> grok bot · kuala lumpur
-        </p>
-      </footer>
-
-      <p className="hud-br">
-        {clock}
-        {clock ? " · KL" : ""}
-        {mode === "demo" ? " · DEMO" : ""}
-      </p>
-
-      {help ? (
-        <aside className="help" aria-label="Keyboard shortcuts">
-          <p>GROK BOT · KUALA LUMPUR</p>
-          <ul>
-            <li>
-              <kbd>D</kbd> demo / live
-            </li>
-            <li>
-              <kbd>Space</kbd> next demo guest
-            </li>
-            <li>
-              <kbd>R</kbd> reset demo
-            </li>
-            <li>
-              <kbd>F</kbd> fullscreen
-            </li>
-            <li>
-              <kbd>?</kbd> this help
-            </li>
-          </ul>
-        </aside>
-      ) : null}
+      <section className="hud-count" aria-live="polite">
+        <p className="count-label">Checked in</p>
+        <Counter value={checkedIn} />
+        <p className="status" role="status">{prompt}</p>
+      </section>
+      <Welcome arrival={arrival} />
+      {disconnected ? <p className="connection-warning" role="status">Reconnecting to live arrivals…</p> : null}
     </main>
-  );
+  </LazyMotion>;
 }

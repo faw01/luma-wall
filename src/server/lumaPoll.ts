@@ -36,8 +36,9 @@ export async function pollCheckedInGuests(args: {
 
   const rows = asRows(await response.json());
   let applied = 0;
+  // Sequential on purpose: the ledger is a single in-memory state persisted per write.
   for (const row of rows) {
-    const result = ingestPayload({
+    const result = await ingestPayload({
       type: "guest.updated",
       data: row,
     });
