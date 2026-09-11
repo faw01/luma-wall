@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { boardSnapshot } from "@repo/checkin/snapshot";
+import type { Mailer } from "@repo/mail/mailer";
 import { renderCreditEmail } from "../emails/credits";
 import { creditEmailDeliveryEnabled, creditRedeemUrl, EVENT } from "./config";
 import { ledger } from "./ledger";
-import { gmailMailer, type Mailer } from "./mailer";
+import { gmailMailer } from "./mailer";
 
 export async function hostedSnapshot() {
   const current = await ledger().read();

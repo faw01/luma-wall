@@ -32,6 +32,8 @@
   "devDependencies": {
     "@repo/checkin": "workspace:*",
     "@repo/ledger": "workspace:*",
+    "@repo/luma": "workspace:*",
+    "@repo/mail": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4",

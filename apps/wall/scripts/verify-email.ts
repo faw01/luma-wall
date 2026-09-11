@@ -4,13 +4,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { emptyBoard } from "@repo/checkin/board";
 import { ledgerPath, ledgerSchema } from "@repo/ledger/ledger";
+import { smtpMailer } from "@repo/mail/mailer";
 import { del, put } from "@vercel/blob";
 import nodemailer from "nodemailer";
 import { renderCreditEmail } from "../emails/credits";
 import { EVENT } from "../server/config";
 import { deliverHostedCredits } from "../server/hosted-store";
 import { ledger, ledgerNamespace } from "../server/ledger";
-import { smtpMailer } from "../server/mailer";
 
 async function main() {
   process.loadEnvFile(".env.local");

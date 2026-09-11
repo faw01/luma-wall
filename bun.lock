@@ -30,6 +30,8 @@
       "devDependencies": {
         "@repo/checkin": "workspace:*",
         "@repo/ledger": "workspace:*",
+        "@repo/luma": "workspace:*",
+        "@repo/mail": "workspace:*",
         "@repo/next-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "^4",
@@ -61,8 +63,8 @@
       "name": "@repo/ledger",
       "version": "0.0.0",
       "dependencies": {
-        "@modelcontextprotocol/sdk": "1.29.0",
         "@repo/checkin": "workspace:*",
+        "@repo/luma": "workspace:*",
         "@vercel/blob": "2.8.0",
         "server-only": "0.0.1",
         "zod": "4.6.1",
@@ -70,6 +72,34 @@
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^20",
+        "typescript": "^5",
+        "vitest": "^4.1.11",
+      },
+    },
+    "packages/luma": {
+      "name": "@repo/luma",
+      "version": "0.0.0",
+      "dependencies": {
+        "@modelcontextprotocol/sdk": "1.29.0",
+        "server-only": "0.0.1",
+        "zod": "4.6.1",
+      },
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "^20",
+        "typescript": "^5",
+      },
+    },
+    "packages/mail": {
+      "name": "@repo/mail",
+      "version": "0.0.0",
+      "dependencies": {
+        "nodemailer": "10.0.3",
+      },
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "^20",
+        "@types/nodemailer": "8.0.1",
         "typescript": "^5",
         "vitest": "^4.1.11",
       },
@@ -470,6 +500,10 @@
     "@repo/checkin": ["@repo/checkin@workspace:packages/checkin"],
 
     "@repo/ledger": ["@repo/ledger@workspace:packages/ledger"],
+
+    "@repo/luma": ["@repo/luma@workspace:packages/luma"],
+
+    "@repo/mail": ["@repo/mail@workspace:packages/mail"],
 
     "@repo/next-config": ["@repo/next-config@workspace:packages/next-config"],
 
