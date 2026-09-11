@@ -1,6 +1,6 @@
 "use client";
-import { boardSnapshotSchema } from "@repo/checkin/board-snapshot";
-import { WAITING_PROMPT } from "@repo/checkin/types";
+import { WAITING_PROMPT } from "@repo/checkin/board";
+import { boardSnapshotSchema } from "@repo/checkin/snapshot";
 import { domAnimation, LazyMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newArrivals } from "./arrivals";

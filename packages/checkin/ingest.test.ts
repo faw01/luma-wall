@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emptyBoard } from "./checkin";
-import { ingestWebhook } from "./ingest";
+import { emptyBoard } from "./board";
+import { ingestWebhook } from "./luma";
 
 const payload = {
   data: {

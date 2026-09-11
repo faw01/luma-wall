@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { emptyBoard } from "@repo/checkin/checkin";
-import { ingestWebhook } from "@repo/checkin/ingest";
+import { boardSchema, emptyBoard } from "@repo/checkin/board";
+import { ingestWebhook } from "@repo/checkin/luma";
 import { del, get, put } from "@vercel/blob";
 import { readJson, updateJson } from "../server/blob-json";
-import { boardSchema } from "../server/hosted-schema";
 
 async function verify() {
   process.loadEnvFile(".env.local");

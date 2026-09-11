@@ -3,17 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./board-snapshot": "./board-snapshot.ts",
-    "./checkin": "./checkin.ts",
-    "./credit-email": "./credit-email.ts",
-    "./credit-report": "./credit-report.ts",
-    "./credit-status": "./credit-status.ts",
+    "./board": "./board.ts",
     "./credits": "./credits.ts",
-    "./ingest": "./ingest.ts",
     "./luma": "./luma.ts",
-    "./reconcile": "./reconcile.ts",
     "./signature": "./signature.ts",
-    "./types": "./types.ts"
+    "./snapshot": "./snapshot.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

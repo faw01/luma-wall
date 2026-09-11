@@ -1,6 +1,6 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
-import type { BoardSnapshot } from "@repo/checkin/board-snapshot";
+import { type BoardSnapshot, boardSnapshot } from "@repo/checkin/snapshot";
 import { creditEmailDeliveryEnabled } from "./config";
 import {
   claimLumaSession,
@@ -8,7 +8,7 @@ import {
   releaseLuma,
   saveRoster,
 } from "./hosted-luma";
-import { deliverHostedCredits, snapshotOf } from "./hosted-store";
+import { deliverHostedCredits } from "./hosted-store";
 import { openLuma } from "./luma-connection";
 import { mailConfiguration } from "./mailer";
 export type BoardEvent =
@@ -24,7 +24,10 @@ export async function* boardEvents(
     // biome-ignore lint/performance/noAwaitInLoops: only one lease holder may claim the Luma session at a time, so each attempt waits for the previous one to settle.
     const claim = await claimLumaSession(true);
     if (!claim.owner) {
-      yield { data: snapshotOf(claim.ledger), type: "snapshot" };
+      yield {
+        data: boardSnapshot(claim.ledger.board, claim.ledger.lastSyncAt),
+        type: "snapshot",
+      };
       yield { data: { at: claim.ledger.lastSyncAt ?? 0 }, type: "heartbeat" };
       await delay(3000, undefined, { signal });
       continue;
@@ -34,7 +37,10 @@ export async function* boardEvents(
     let mailTask: Promise<void> | null = null;
     let nextMailAt = 0;
     try {
-      yield { data: snapshotOf(claim.ledger), type: "snapshot" };
+      yield {
+        data: boardSnapshot(claim.ledger.board, claim.ledger.lastSyncAt),
+        type: "snapshot",
+      };
       const canMail =
         creditEmailDeliveryEnabled() && mailConfiguration().provider !== "none";
       client = await openLuma(claim.owner, claim.ledger, signal);
@@ -56,7 +62,7 @@ export async function* boardEvents(
           lastRoster = Date.now();
           fingerprint = current;
           yield {
-            data: snapshotOf({ ...ledger, lastSyncAt: Date.now() }),
+            data: boardSnapshot(ledger.board, Date.now()),
             type: "snapshot",
           };
         }

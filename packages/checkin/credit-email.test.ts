@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderCreditEmail } from "./credit-email";
+import { renderCreditEmail } from "./credits";
 
 const CURSOR_MENTION_PATTERN = /cursor/i;
 

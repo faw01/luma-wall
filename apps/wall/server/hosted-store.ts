@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { BoardSnapshot } from "@repo/checkin/board-snapshot";
-import { renderCreditEmail } from "@repo/checkin/credit-email";
+import { renderCreditEmail } from "@repo/checkin/credits";
+import { boardSnapshot } from "@repo/checkin/snapshot";
 import { readJson, updateJson } from "./blob-json";
 import { creditEmailDeliveryEnabled, creditRedeemUrl, EVENT } from "./config";
 import { type Ledger, ledgerPath, ledgerSchema } from "./hosted-schema";
@@ -15,22 +15,9 @@ export function updateLedger<R>(
 ) {
   return updateJson(ledgerPath(), ledgerSchema, change);
 }
-export function snapshotOf({ board, lastSyncAt }: Ledger): BoardSnapshot {
-  return {
-    capacity: board.capacity,
-    checkedIn: board.checkIns.length,
-    lastGuest: board.checkIns.at(-1)?.firstName ?? null,
-    lastPrompt: board.lastPrompt,
-    lastSyncAt,
-    recent: board.checkIns.map(({ firstName, guestId }) => ({
-      name: firstName,
-      seed: guestId,
-    })),
-  };
-}
-
 export async function hostedSnapshot() {
-  return snapshotOf(await readLedger());
+  const ledger = await readLedger();
+  return boardSnapshot(ledger.board, ledger.lastSyncAt);
 }
 
 export async function deliverHostedCredits() {

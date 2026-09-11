@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emptyBoard } from "./checkin";
-import { reconcileGuests } from "./reconcile";
+import { emptyBoard } from "./board";
+import { reconcileGuests } from "./luma";
 
 const guest = (id: string, checked: boolean) => ({
   event_tickets: [{ checked_in_at: checked ? "2026-09-11T12:00:00Z" : null }],

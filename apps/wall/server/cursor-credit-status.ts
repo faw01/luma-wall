@@ -1,5 +1,5 @@
 import "server-only";
-import type { CreditCheck } from "@repo/checkin/credit-status";
+import type { CreditCheck } from "@repo/checkin/board";
 import { z } from "zod";
 
 const responseSchema = z.object({

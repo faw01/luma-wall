@@ -1,4 +1,4 @@
-import { DEFAULT_CAPACITY } from "@repo/checkin/types";
+import { DEFAULT_CAPACITY } from "@repo/checkin/board";
 
 export const EVENT = {
   host: "Faw Ali",

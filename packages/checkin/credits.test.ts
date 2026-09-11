@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyBoard } from "./checkin";
-import { assignUnusedCode } from "./credits";
+import { assignUnusedCode, emptyBoard } from "./board";
 
 describe("assignUnusedCode", () => {
   it("hands the next unused code to a new email", () => {

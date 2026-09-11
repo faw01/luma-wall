@@ -1,10 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import {
-  type CreditCheck,
-  recordCreditCheck,
-} from "@repo/checkin/credit-status";
+import type { CreditCheck } from "@repo/checkin/board";
+import { recordCreditCheck } from "@repo/checkin/credits";
 import { checkCursorCredit } from "./cursor-credit-status";
 import { updateLedger } from "./hosted-store";
 

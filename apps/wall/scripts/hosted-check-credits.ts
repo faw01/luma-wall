@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { creditReport } from "@repo/checkin/credit-report";
+import { creditReport } from "@repo/checkin/credits";
 import { refreshCreditStatuses } from "../server/hosted-credit-status";
 import { readLedger } from "../server/hosted-store";
 

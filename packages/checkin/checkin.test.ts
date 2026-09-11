@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCheckIn, emptyBoard } from "./checkin";
-import { guestId } from "./types";
+import { applyCheckIn, emptyBoard, guestId } from "./board";
 
 const faw = {
   checkedInAt: 1_725_000_000_000,

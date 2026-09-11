@@ -2,34 +2,9 @@ import {
   OAuthClientInformationSchema,
   OAuthTokensSchema,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { creditStatusSchema } from "@repo/checkin/credit-status";
-import { guestId } from "@repo/checkin/types";
+import { boardSchema } from "@repo/checkin/board";
 import { z } from "zod";
 
-export const boardSchema = z.object({
-  capacity: z.number().int().positive(),
-  checkIns: z.array(
-    z.object({
-      checkedInAt: z.number(),
-      email: z.string(),
-      firstName: z.string(),
-      guestId: z.string().min(1).transform(guestId),
-    })
-  ),
-  creditByEmail: z.record(z.string(), z.string().min(1)),
-  creditEmails: z.record(
-    z.string(),
-    z.object({
-      at: z.number(),
-      error: z.string().optional(),
-      id: z.string().optional(),
-      status: z.enum(["sent", "failed", "skipped", "sending"]),
-    })
-  ),
-  creditStatuses: z.record(z.string(), creditStatusSchema).default({}),
-  lastPrompt: z.string(),
-  unusedCodes: z.array(z.string().min(1)),
-});
 export const ledgerSchema = z.object({
   board: boardSchema,
   connection: z.object({

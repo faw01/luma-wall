@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { guestId } from "./board";
 import { parseLumaWebhook } from "./luma";
-import { guestId } from "./types";
 
 describe("parseLumaWebhook", () => {
   it("reads a checked-in guest.updated ticket", () => {

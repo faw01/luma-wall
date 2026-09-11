@@ -1,9 +1,7 @@
 import { expect, it } from "vitest";
-import { emptyBoard } from "./checkin";
-import { creditReport } from "./credit-report";
-import { recordCreditCheck } from "./credit-status";
-import { ingestWebhook } from "./ingest";
-import { reconcileGuests } from "./reconcile";
+import { emptyBoard } from "./board";
+import { creditReport, recordCreditCheck } from "./credits";
+import { ingestWebhook, reconcileGuests } from "./luma";
 
 it("retains confirmed redemption through a later timeout and ignores older results", () => {
   const used = recordCreditCheck(undefined, {

@@ -1,4 +1,4 @@
-import type { BoardSnapshot } from "@repo/checkin/board-snapshot";
+import type { BoardSnapshot } from "@repo/checkin/snapshot";
 export function newArrivals(
   previous: Set<string> | null,
   recent: BoardSnapshot["recent"]

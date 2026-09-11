@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { emptyBoard } from "@repo/checkin/checkin";
+import { emptyBoard } from "@repo/checkin/board";
 import { get, put } from "@vercel/blob";
 import { ledgerSchema } from "../server/hosted-schema";
 
