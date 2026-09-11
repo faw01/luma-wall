@@ -80,8 +80,8 @@ export async function refreshCreditStatuses(options: {
     checked: results.length,
     completedCodes: results.map(({ code }) => code),
     rateLimited,
-    unknownCodes: results
-      .filter(({ check }) => check.kind === "unknown")
-      .map(({ code }) => code),
+    unknownCodes: results.flatMap(({ check, code }) =>
+      check.kind === "unknown" ? [code] : []
+    ),
   };
 }

@@ -3,6 +3,7 @@
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import {
   type CSSProperties,
+  memo,
   useEffect,
   useLayoutEffect,
   useState,
@@ -127,7 +128,10 @@ function startingSceneIndex(): number {
   return index === -1 ? 0 : index;
 }
 
-export function Stage({ attention, dimmed }: StageProps) {
+export const Stage = memo(function StageView({
+  attention,
+  dimmed,
+}: StageProps) {
   const reduced = useReducedMotion() ?? false;
   const [index, setIndex] = useState<number | null>(null);
   const target = attention;
@@ -172,4 +176,4 @@ export function Stage({ attention, dimmed }: StageProps) {
       </AnimatePresence>
     </div>
   );
-}
+});

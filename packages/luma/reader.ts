@@ -19,7 +19,6 @@ const guestSchema = z.object({
   ),
   id: z.string().min(1),
   user_email: z
-    .string()
     .email()
     .or(z.literal(""))
     .nullable()

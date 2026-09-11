@@ -94,6 +94,7 @@ export function openLedger(store: JsonStore, path: string) {
         assertLease(value, owner);
         const next = reconcileGuests(value.board, guests);
         const changed =
+          next.checkIns.length !== value.board.checkIns.length ||
           JSON.stringify(next) !== JSON.stringify(value.board) ||
           Date.now() - (value.lastSyncAt ?? 0) >= 30_000;
         value.board = next;
