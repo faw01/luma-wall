@@ -1,17 +1,18 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { LumaReader } from "@repo/luma/reader";
 import { ledger } from "./ledger";
-import { openLuma } from "./luma-connection";
+import { connectLuma } from "./luma";
 
 export async function syncHostedLuma() {
   const claim = await ledger().claimSyncLease(randomUUID());
   if (!claim.owner) {
     return { synced: false };
   }
-  let client: Awaited<ReturnType<typeof openLuma>> | undefined;
+  let client: LumaReader | undefined;
   let failed = false;
   try {
-    client = await openLuma(
+    client = await connectLuma(
       claim.owner,
       claim.ledger,
       AbortSignal.timeout(60_000)

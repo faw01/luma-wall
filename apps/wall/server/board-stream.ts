@@ -2,10 +2,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { type BoardSnapshot, boardSnapshot } from "@repo/checkin/snapshot";
+import type { LumaReader } from "@repo/luma/reader";
 import { creditEmailDeliveryEnabled } from "./config";
 import { deliverHostedCredits } from "./hosted-store";
 import { ledger } from "./ledger";
-import { openLuma } from "./luma-connection";
+import { connectLuma } from "./luma";
 import { gmailConfigured } from "./mailer";
 export type BoardEvent =
   | { type: "snapshot"; data: BoardSnapshot }
@@ -28,7 +29,7 @@ export async function* boardEvents(
       await delay(3000, undefined, { signal });
       continue;
     }
-    let client: Awaited<ReturnType<typeof openLuma>> | undefined;
+    let client: LumaReader | undefined;
     let failed = false;
     let mailTask: Promise<void> | null = null;
     let nextMailAt = 0;
@@ -38,7 +39,7 @@ export async function* boardEvents(
         type: "snapshot",
       };
       const canMail = creditEmailDeliveryEnabled() && gmailConfigured();
-      client = await openLuma(claim.owner, claim.ledger, signal);
+      client = await connectLuma(claim.owner, claim.ledger, signal);
       let state = claim.ledger;
       let fingerprint = "";
       let lastRoster = 0;

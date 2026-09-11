@@ -1,0 +1,23 @@
+{
+  "name": "@repo/luma",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./connection": "./connection.ts",
+    "./reader": "./reader.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.1"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "typescript": "^5"
+  }
+}

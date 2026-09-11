@@ -2,7 +2,7 @@ import { emptyBoard } from "@repo/checkin/board";
 import { expect, it, vi } from "vitest";
 import { boardEvents } from "./board-stream";
 import { ledger } from "./ledger";
-import { openLuma } from "./luma-connection";
+import { connectLuma } from "./luma";
 
 vi.mock("server-only", () => ({}));
 const handle = {
@@ -12,7 +12,7 @@ const handle = {
   saveRoster: vi.fn(),
 };
 vi.mock("./ledger", () => ({ ledger: () => handle }));
-vi.mock("./luma-connection", () => ({ openLuma: vi.fn() }));
+vi.mock("./luma", () => ({ connectLuma: vi.fn() }));
 
 it("releases the Luma lease if the viewer closes after the first snapshot", async () => {
   handle.claimSyncLease.mockResolvedValue({
@@ -39,5 +39,5 @@ it("releases the Luma lease if the viewer closes after the first snapshot", asyn
   });
   await events.return(undefined);
   expect(ledger().releaseSyncLease).toHaveBeenCalledWith("test-owner", false);
-  expect(openLuma).not.toHaveBeenCalled();
+  expect(connectLuma).not.toHaveBeenCalled();
 });

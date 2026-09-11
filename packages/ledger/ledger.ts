@@ -1,9 +1,6 @@
-import {
-  OAuthClientInformationSchema,
-  OAuthTokensSchema,
-} from "@modelcontextprotocol/sdk/shared/auth.js";
 import { boardSchema } from "@repo/checkin/board";
 import { reconcileGuests } from "@repo/checkin/luma";
+import { lumaConnectionSchema } from "@repo/luma/connection";
 import { z } from "zod";
 import type { Change, JsonStore } from "./store";
 
@@ -12,10 +9,7 @@ const leaseSchema = z.object({ owner: z.string(), until: z.number() });
 /** Everything the event keeps between requests: the board, the Luma connection, and who holds which lease. */
 export const ledgerSchema = z.object({
   board: boardSchema,
-  connection: z.object({
-    client: OAuthClientInformationSchema,
-    tokens: OAuthTokensSchema,
-  }),
+  connection: lumaConnectionSchema,
   creditAudit: z
     .object({ lease: leaseSchema.nullable(), retryAt: z.number() })
     .default({ lease: null, retryAt: 0 }),
