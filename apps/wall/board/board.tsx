@@ -1,12 +1,12 @@
 "use client";
 import { WAITING_PROMPT } from "@repo/checkin/board";
 import { boardSnapshotSchema } from "@repo/checkin/snapshot";
+import { Counter } from "@repo/design-system/counter";
+import { Stage, type StagePoint } from "@repo/design-system/stage";
+import { type Arrival, Welcome } from "@repo/design-system/welcome";
 import { domAnimation, LazyMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newArrivals } from "./arrivals";
-import { Counter } from "./counter";
-import { Stage, type StagePoint } from "./stage";
-import { type Arrival, Welcome } from "./welcome";
 
 const CARD_POINT: StagePoint = { x: 0.5, y: 0.5 };
 export function Board() {

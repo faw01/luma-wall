@@ -1,0 +1,170 @@
+/* Stage, bots, counter and welcome card. Tokens (--fg, --muted, --ease-out, --font-display-stack) come from the app. */
+
+.stage {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  transition: opacity 400ms var(--ease-out);
+}
+
+.stage[data-dimmed="true"] {
+  opacity: 0.2;
+}
+
+.actor {
+  --actor-side: var(--wide-side);
+  --actor-x: var(--wide-x);
+  --actor-y: var(--wide-y);
+  position: absolute;
+  top: calc(var(--actor-y) - var(--actor-side) / 2);
+  left: calc(var(--actor-x) - var(--actor-side) / 2);
+  width: var(--actor-side);
+  height: var(--actor-side);
+  will-change: transform, opacity;
+}
+
+.actor-attitude {
+  width: 100%;
+  height: 100%;
+}
+
+.actor-idle {
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--rot, 0deg));
+  animation: bob var(--bob-dur, 7s) ease-in-out infinite;
+  animation-delay: var(--bob-delay, 0s);
+}
+
+.actor-idle > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translate(-0.2%, 0.3%) rotate(calc(var(--rot, 0deg) - 0.7deg));
+  }
+  50% {
+    transform: translate(0.2%, -0.3%) rotate(calc(var(--rot, 0deg) + 0.7deg));
+  }
+}
+
+.count {
+  display: flex;
+  gap: 0.06em;
+  align-items: baseline;
+  justify-content: flex-end;
+  margin: 0;
+  font-size: 15vh;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.92;
+  color: var(--fg);
+  letter-spacing: -0.03em;
+}
+
+.count-digits {
+  display: inline-flex;
+  padding-block: 0.04em;
+  overflow: hidden;
+}
+
+.count-roll {
+  display: inline-flex;
+}
+
+.count-digit {
+  display: inline-block;
+  inline-size: 1ch;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: center;
+  justify-content: center;
+  padding-block-start: 6vh;
+  text-align: center;
+  pointer-events: none;
+}
+
+.welcome-bot {
+  width: 34vh;
+  height: 34vh;
+  margin-block-end: 2.4vh;
+}
+
+.welcome-bot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-name {
+  max-inline-size: 80vw;
+  margin: 0;
+  font-family: var(--font-display-stack);
+  font-size: 10vh;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--fg);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.welcome-line {
+  margin: 1.2vh 0 0;
+  font-family: var(--font-display-stack);
+  font-size: 3vh;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .stage {
+    inset: max(160px, 26dvh) 5vw 5dvh;
+  }
+
+  .actor {
+    --actor-x: var(--portrait-x);
+    --actor-y: var(--portrait-y);
+    --actor-side: var(--portrait-side);
+  }
+
+  .count {
+    font-size: clamp(44px, 12vw, 96px);
+  }
+
+  .welcome-bot {
+    width: min(55vw, 26dvh);
+    height: min(55vw, 26dvh);
+  }
+
+  .welcome-name {
+    font-size: clamp(32px, 10vw, 72px);
+  }
+
+  .welcome-line {
+    font-size: clamp(16px, 4vw, 28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actor-idle {
+    animation: none;
+  }
+
+  .stage {
+    transition-duration: 0ms;
+  }
+}

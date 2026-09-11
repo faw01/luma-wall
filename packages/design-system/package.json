@@ -1,0 +1,32 @@
+{
+  "name": "@repo/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./counter": "./counter.tsx",
+    "./persona": "./persona.ts",
+    "./scenes": "./scenes.ts",
+    "./stage": "./stage.tsx",
+    "./styles/board.css": "./styles/board.css",
+    "./welcome": "./welcome.tsx"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "generate": "node generate-shapes.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "motion": "^13.2.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  }
+}
