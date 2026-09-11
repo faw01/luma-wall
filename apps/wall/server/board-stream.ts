@@ -10,7 +10,7 @@ import {
 } from "./hosted-luma";
 import { deliverHostedCredits } from "./hosted-store";
 import { openLuma } from "./luma-connection";
-import { mailConfiguration } from "./mailer";
+import { gmailConfigured } from "./mailer";
 export type BoardEvent =
   | { type: "snapshot"; data: BoardSnapshot }
   | { type: "heartbeat"; data: { at: number } }
@@ -41,8 +41,7 @@ export async function* boardEvents(
         data: boardSnapshot(claim.ledger.board, claim.ledger.lastSyncAt),
         type: "snapshot",
       };
-      const canMail =
-        creditEmailDeliveryEnabled() && mailConfiguration().provider !== "none";
+      const canMail = creditEmailDeliveryEnabled() && gmailConfigured();
       client = await openLuma(claim.owner, claim.ledger, signal);
       let { ledger } = claim;
       let fingerprint = "";

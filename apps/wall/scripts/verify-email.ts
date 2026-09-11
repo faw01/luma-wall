@@ -3,14 +3,14 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { emptyBoard } from "@repo/checkin/board";
-import { renderCreditEmail } from "@repo/checkin/credits";
 import { del, put } from "@vercel/blob";
 import nodemailer from "nodemailer";
+import { renderCreditEmail } from "../emails/credits";
 import { EVENT } from "../server/config";
 import { saveRoster } from "../server/hosted-luma";
 import { ledgerPath, ledgerSchema } from "../server/hosted-schema";
 import { deliverHostedCredits, readLedger } from "../server/hosted-store";
-import { verifySmtp } from "../server/mailer";
+import { smtpMailer } from "../server/mailer";
 
 async function main() {
   process.loadEnvFile(".env.local");
@@ -22,11 +22,23 @@ async function main() {
   }
   const account = await nodemailer.createTestAccount();
   assert.equal(account.smtp.host, "smtp.ethereal.email");
-  process.env.SMTP_HOST = account.smtp.host;
-  process.env.SMTP_PORT = String(account.smtp.port);
-  process.env.SMTP_USER = account.user;
-  process.env.SMTP_PASSWORD = account.pass;
-  process.env.CREDIT_EMAIL_FROM = `Grok Bot Credits <${account.user}>`;
+  const transport = nodemailer.createTransport({
+    auth: { pass: account.pass, user: account.user },
+    connectionTimeout: 8000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+    greetingTimeout: 8000,
+    host: account.smtp.host,
+    port: account.smtp.port,
+    requireTLS: true,
+    secure: account.smtp.secure,
+    socketTimeout: 15_000,
+    tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
+  });
+  const testMailer = smtpMailer({
+    from: `Grok Bot Credits <${account.user}>`,
+    transport,
+  });
   process.env.CREDIT_REDEEM_URL =
     "https://example.com/demo-not-redeemable?code={code}";
   process.env.BOARD_BLOB_PREFIX = `email-test-${randomUUID()}`;
@@ -36,7 +48,7 @@ async function main() {
     JSON.stringify(account),
     { flag: "wx", mode: 0o600 }
   );
-  await verifySmtp();
+  await transport.verify();
 
   const owner = randomUUID();
   const fakeCode = "DEMO-NOT-A-REAL-CREDIT";
@@ -70,30 +82,30 @@ async function main() {
     };
     await saveRoster(owner, [guest]);
     process.env.CREDIT_EMAIL_ENABLED = "false";
-    await deliverHostedCredits();
+    await deliverHostedCredits(testMailer);
     assert.deepEqual(
       (await readLedger()).board.creditEmails,
       {},
       "Connecting SMTP must not enable attendee delivery"
     );
     process.env.CREDIT_EMAIL_ENABLED = "true";
-    await deliverHostedCredits();
+    await deliverHostedCredits(testMailer);
     const first = await readLedger();
     const receipt = first.board.creditEmails[account.user];
     assert.equal(receipt?.status, "sent", "SMTP must accept the test message");
     assert.equal(first.board.creditByEmail[account.user], fakeCode);
-    await deliverHostedCredits();
+    await deliverHostedCredits(testMailer);
     await saveRoster(owner, [
       { ...guest, event_tickets: [{ checked_in_at: null }] },
     ]);
     assert.equal((await readLedger()).board.checkIns.length, 0);
     await saveRoster(owner, [guest]);
-    await deliverHostedCredits();
+    await deliverHostedCredits(testMailer);
     const final = await readLedger();
     assert.deepEqual(final.board.creditEmails[account.user], receipt);
     assert.equal(final.board.creditByEmail[account.user], fakeCode);
     assert.deepEqual(final.board.unusedCodes, ["DEMO-SPARE"]);
-    const email = renderCreditEmail({
+    const email = await renderCreditEmail({
       code: fakeCode,
       eventName: EVENT.name,
       firstName: "Sample",

@@ -1,11 +1,11 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { renderCreditEmail } from "@repo/checkin/credits";
 import { boardSnapshot } from "@repo/checkin/snapshot";
+import { renderCreditEmail } from "../emails/credits";
 import { readJson, updateJson } from "./blob-json";
 import { creditEmailDeliveryEnabled, creditRedeemUrl, EVENT } from "./config";
 import { type Ledger, ledgerPath, ledgerSchema } from "./hosted-schema";
-import { mailerFromEnv } from "./mailer";
+import { gmailMailer, type Mailer } from "./mailer";
 
 export async function readLedger() {
   return (await readJson(ledgerPath(), ledgerSchema)).value;
@@ -15,16 +15,17 @@ export function updateLedger<R>(
 ) {
   return updateJson(ledgerPath(), ledgerSchema, change);
 }
+
 export async function hostedSnapshot() {
   const ledger = await readLedger();
   return boardSnapshot(ledger.board, ledger.lastSyncAt);
 }
 
-export async function deliverHostedCredits() {
+export async function deliverHostedCredits(sender?: Mailer) {
   if (!creditEmailDeliveryEnabled()) {
     return;
   }
-  const mailer = mailerFromEnv();
+  const mailer = sender ?? gmailMailer();
   if (!mailer) {
     return;
   }
@@ -55,7 +56,7 @@ export async function deliverHostedCredits() {
     if (!pending) {
       return;
     }
-    const message = renderCreditEmail({
+    const message = await renderCreditEmail({
       code: pending.code,
       eventName: EVENT.name,
       firstName: pending.firstName,

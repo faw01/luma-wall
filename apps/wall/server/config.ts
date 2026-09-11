@@ -21,18 +21,6 @@ export function lumaEventId(): string | undefined {
   return id && id.length > 0 ? id : undefined;
 }
 
-/** Resend API key. Unset means credit emails are recorded as skipped. */
-export function resendApiKey(): string | undefined {
-  const key = process.env.RESEND_API_KEY;
-  return key && key.length > 0 ? key : undefined;
-}
-
-/** Sender address for credit emails, plain or with a display name. */
-export function creditEmailFrom(): string | undefined {
-  const from = process.env.CREDIT_EMAIL_FROM;
-  return from && from.length > 0 ? from : undefined;
-}
-
 export function creditEmailDeliveryEnabled(): boolean {
   return process.env.CREDIT_EMAIL_ENABLED === "true";
 }

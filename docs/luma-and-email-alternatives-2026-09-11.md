@@ -8,7 +8,7 @@ Keep the existing Luma event. Before paying for Plus, test its official free MCP
 
 For credits, give each verified attendee an individual redemption QR on a staff screen or printed card. The existing credit CSV already contains each redemption URL, so this needs neither a new domain nor a public claim website. Email can provide a receipt through an existing mailbox if its provider supports automated sending.
 
-This QR and local check-in flow is a proposal; it is not implemented in the wall yet. The existing app currently receives signed Luma webhooks and sends through Resend.
+This QR and local check-in flow is a proposal; it is not implemented in the wall yet. The existing app currently receives signed Luma webhooks and now sends through Gmail. See operating-the-wall.md for the current setup.
 
 ## Luma: what is free
 
@@ -42,12 +42,6 @@ The `startberlin/luma-checkin` repository was also found. Its README is the gene
 An existing `@gmail.com` address can send through Nodemailer using OAuth or an app password. An app password requires 2-Step Verification and is unavailable for some account configurations. Gmail normally sends as the authenticated mailbox. [Nodemailer Gmail guide](https://nodemailer.com/guides/using-gmail), [Google app-password requirements](https://support.google.com/accounts/answer/185833?hl=en)
 
 Google's general personal-account limit is 500 emails per day, but this is not a promise that 300 automated sends will succeed. Security blocks, invalid recipients and other account activity can reduce practical capacity. Nodemailer discourages Gmail as production mail infrastructure. Use it as a supervised, modest-volume option with QR delivery available if mail fails. [Google limits](https://support.google.com/mail/answer/22839), [Nodemailer caveats](https://nodemailer.com/guides/using-gmail)
-
-### Brevo as a hosted stopgap
-
-Brevo documents support for a free-email sender through a provider-domain rewrite. For transactional messages, its example rewrites a Gmail address to an address under `t-sender-sib.com`. Brevo calls this temporary and recommends a custom domain long-term. Sender verification and transactional account activation are still required. [Sender rewrite](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders), [sender setup](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email)
-
-Its free plan includes 300 sends per day. Sending all 300 codes would leave no headroom for test messages. This is a hosted alternative, not an open-source mail service, and has not been tested in this account. [Brevo plans](https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans)
 
 ### Why not run our own mail server
 

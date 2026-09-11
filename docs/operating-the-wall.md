@@ -28,11 +28,11 @@ Vercel deployment protection is separate from the wall password. Check the proje
 
 ## Email
 
-Email is optional and is not configured in the initial deployment. Check-ins and assignments still work. Unsent assignments remain in the private ledger until a sender is connected.
+The sender is Grok Bot Meetup Kuala Lumpur <grokbotmeetup@gmail.com>. Gmail authentication and delivery to the owner's inbox have been verified. Unsent assignments remain in the private ledger while attendee delivery is off.
 
 Attendee delivery also requires `CREDIT_EMAIL_ENABLED=true`. Leave it false or unset while connecting and testing a sender. Credentials alone do not start sending to attendees.
 
-Configure either an existing mailbox with `SMTP_USER` and `SMTP_PASSWORD`, or Resend with `RESEND_API_KEY` and `CREDIT_EMAIL_FROM`, in the Vercel production environment. Gmail requires an app password and two-step verification. Resend requires a verified sending domain. SMTP takes precedence if both are configured.
+Configure `GMAIL_USER` and `GMAIL_APP_PASSWORD` in the Vercel production environment. The app sends through Gmail at `smtp.gmail.com:465` over TLS and uses the event name as the sender name. Gmail requires an app password and two-step verification. Redeploy after changing production variables.
 
 While the wall is open, pending assignments are sent in bounded batches alongside live updates. The explicit refresh route also supports sending through Next.js `after()`. Every attempt is claimed in Blob first. Successful deliveries are never sent again. Failed or interrupted attempts remain for operator review because SMTP cannot guarantee exactly-once delivery. Do not reset the ledger to retry email. Verify the sender with a message to your own address before enabling attendee delivery.
 
@@ -75,7 +75,7 @@ Use `.env.example` for the expected variables. A development namespace needs its
 
 `bun run verify:blob` tests a temporary private 300-code ledger with synthetic codes. Twelve concurrent duplicate deliveries must result in exactly six arrivals and six unique credit assignments. It also checks private access and deletes the temporary file. `bun run luma:verify` performs a real read and prints counts only; it does not send emails.
 
-`bun run verify:email -- /absolute/private/test-directory` creates a disposable Ethereal inbox and a separate private test ledger. It verifies that delivery stays disabled after connecting SMTP, then enables it only inside the test process. A synthetic check-in must send exactly one fake credit email, and undo/re-check-in must retain that credit and delivery receipt. The temporary ledger is deleted afterwards. Inbox credentials and the result are saved privately in the supplied directory. Ethereal captures messages; it does not deliver them to real inboxes.
+`bun run verify:email -- /absolute/private/test-directory` creates a disposable Ethereal inbox and a separate private test ledger. It injects an Ethereal transport only into the test and verifies that delivery stays disabled, then enables it only inside the test process. A synthetic check-in must send exactly one fake credit email, and undo/re-check-in must retain that credit and delivery receipt. The temporary ledger is deleted afterwards. Inbox credentials and the result are saved privately in the supplied directory. Ethereal captures messages; it does not deliver them to real inboxes.
 
 The wall uses the Grok Bot silhouettes, eye contours, palette and blink timing from the installed application. Geist is loaded through `next/font` on both the wall and login. Trial Universal Sans files are excluded from deployment.
 
