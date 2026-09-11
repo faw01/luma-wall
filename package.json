@@ -7,11 +7,13 @@
     "packages/*"
   ],
   "scripts": {
+    "audit": "fallow audit --base main --threads 4",
     "build": "turbo build",
     "check": "ultracite check",
     "clean": "git clean -xdf node_modules",
     "dev": "turbo dev",
     "doctor": "react-doctor --no-telemetry",
+    "fallow": "fallow --threads 4",
     "fix": "ultracite fix",
     "prepare": "lefthook install",
     "test": "turbo test",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.10",
+    "fallow": "^3.25.0",
     "lefthook": "^2.1.9",
     "react-doctor": "^0.9.13",
     "turbo": "^2.10.12",

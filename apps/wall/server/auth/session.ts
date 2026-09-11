@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-export const SESSION_COOKIE = "grokbot-session";
+
+const SESSION_COOKIE = "grokbot-session";
 const DIGITS_ONLY = /^\d+$/;
 const LIFETIME = 7 * 24 * 60 * 60;
 function secret() {
