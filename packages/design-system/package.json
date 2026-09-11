@@ -3,16 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./counter": "./counter.tsx",
-    "./persona": "./persona.ts",
-    "./scenes": "./scenes.ts",
-    "./stage": "./stage.tsx",
-    "./styles/board.css": "./styles/board.css",
-    "./welcome": "./welcome.tsx"
+    "./components/counter": "./components/counter.tsx",
+    "./components/stage": "./components/stage.tsx",
+    "./components/welcome": "./components/welcome.tsx",
+    "./lib/persona": "./lib/persona.ts",
+    "./lib/scenes": "./lib/scenes.ts",
+    "./styles/board.css": "./styles/board.css"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "generate": "node generate-shapes.mjs",
+    "generate": "node scripts/generate-shapes.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

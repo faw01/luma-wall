@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { hasSession } from "@/server/session";
+import { hasSession } from "@/server/auth/session";
 import { LoginForm } from "./login-form";
 export default async function Login() {
   if (await hasSession()) {

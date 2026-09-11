@@ -4,18 +4,19 @@
   "scripts": {
     "build": "next build",
     "clean": "git clean -xdf .cache .turbo dist node_modules .next",
-    "credits:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-check-credits.ts",
-    "credits:export": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-export.ts",
-    "credits:import": "NODE_OPTIONS=--conditions=react-server tsx scripts/hosted-seed.ts",
+    "credits:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/credits/check.ts",
+    "credits:export": "NODE_OPTIONS=--conditions=react-server tsx scripts/credits/export.ts",
+    "credits:import": "NODE_OPTIONS=--conditions=react-server tsx scripts/credits/import.ts",
     "dev": "next dev --port 47821 --hostname 127.0.0.1",
-    "luma:connect": "node scripts/luma-connect.mjs",
-    "luma:publish-connection": "NODE_OPTIONS=--conditions=react-server tsx scripts/luma-publish-connection.ts",
-    "luma:verify": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-luma-hosted.ts",
+    "email:preview": "NODE_OPTIONS=--conditions=react-server tsx scripts/email/preview.ts",
+    "luma:connect": "node scripts/luma/connect.mjs",
+    "luma:publish-connection": "NODE_OPTIONS=--conditions=react-server tsx scripts/luma/publish-connection.ts",
+    "luma:verify": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify/luma.ts",
     "start": "next start --port 47821 --hostname 127.0.0.1",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "verify:blob": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-blob.ts",
-    "verify:email": "node --import ./scripts/email-test-runtime.mjs --import tsx scripts/verify-email.ts"
+    "verify:blob": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify/blob.ts",
+    "verify:email": "node --import ./scripts/verify/email-runtime.mjs --import tsx scripts/verify/email.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.29.0",

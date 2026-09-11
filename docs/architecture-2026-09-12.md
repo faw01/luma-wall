@@ -13,7 +13,7 @@ The wall is a bun and Turborepo workspace. One Next.js app composes six packages
 | `@repo/design-system` | `Persona`, `Scene`, `Actor`, `Gaze` | `Stage`, `Counter`, `Welcome`, `scenes`, `persona`, `styles/board.css` | the body and eye catalogue and its generator, face projection, blink and glance timers, compositions |
 | `@repo/typescript-config`, `@repo/next-config` | none | shared config | the same files faw.dev and mf2 use |
 
-`apps/wall` keeps the routes, the login and session, `server/ledger.ts` (which store and namespace), `server/luma.ts` (token refresh bound to the lease owner), the credit delivery and audit features, the SSE stream, the Board orchestrator with its arrivals queue, the HUD styles, and the operator scripts.
+`apps/wall` keeps the routes, the login and session, `server/ledger.ts` (which store and namespace), `server/luma/` (connect and sync), `server/credits/` (delivery, audit, provider, mailer), `server/board/` (snapshot and stream), `server/auth/`, the Board orchestrator with its arrivals queue, the HUD styles, and the operator scripts.
 
 ## Decisions
 

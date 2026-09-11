@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
-import { permitLoginAttempt } from "@/server/login-limit";
-import { createSession, verifyPassword } from "@/server/session";
+import { permitLoginAttempt } from "@/server/auth/login-limit";
+import { createSession, verifyPassword } from "@/server/auth/session";
 export async function unlockWall(
   _state: string,
   form: FormData

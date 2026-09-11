@@ -1,5 +1,5 @@
-import { hostedSnapshot } from "@/server/hosted-store";
-import { hasSession } from "@/server/session";
+import { hasSession } from "@/server/auth/session";
+import { hostedSnapshot } from "@/server/board/snapshot";
 export const runtime = "nodejs";
 export async function GET() {
   if (!(await hasSession())) {

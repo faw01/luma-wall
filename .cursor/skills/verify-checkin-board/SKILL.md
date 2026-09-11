@@ -29,7 +29,7 @@ Checks that `/login` answers, that `/` redirects to `/login`, that `/api/board` 
 
 Web UI: open `/login`, enter the wall password, submit. Then on `/`:
 
-- `main.board` is the stage; `.stage[data-scene]` names the composition and `?scene=<id>` pins one (ids in `apps/wall/board/scenes.ts`).
+- `main.board` is the stage; `.stage[data-scene]` names the composition and `?scene=<id>` pins one (ids in `packages/design-system/lib/scenes.ts`).
 - `.count` holds the digits; `[role="status"]` holds the prompt line.
 - `.welcome` appears for about four seconds per arrival with `.welcome-name`.
 - `F` toggles fullscreen.

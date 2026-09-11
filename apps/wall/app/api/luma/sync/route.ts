@@ -1,7 +1,7 @@
 import { after } from "next/server";
-import { syncHostedLuma } from "@/server/hosted-luma";
-import { deliverHostedCredits } from "@/server/hosted-store";
-import { hasSession, sameOrigin } from "@/server/session";
+import { hasSession, sameOrigin } from "@/server/auth/session";
+import { deliverHostedCredits } from "@/server/credits/delivery";
+import { syncHostedLuma } from "@/server/luma/sync";
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export async function POST(request: Request) {

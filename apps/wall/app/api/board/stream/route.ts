@@ -1,5 +1,5 @@
-import { boardEvents } from "@/server/board-stream";
-import { hasSession } from "@/server/session";
+import { hasSession } from "@/server/auth/session";
+import { boardEvents } from "@/server/board/stream";
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export async function GET(request: Request) {
