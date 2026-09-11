@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
-import { ledgerSchema } from "../server/hosted-schema";
-import { updateLedger } from "../server/hosted-store";
+import { ledgerSchema } from "@repo/ledger/ledger";
+import { ledger } from "../server/ledger";
 
 async function main() {
   process.loadEnvFile(".env.local");
   const connection = ledgerSchema.shape.connection.parse(
     JSON.parse(readFileSync("data/luma-oauth.json", "utf8"))
   );
-  await updateLedger((value) => {
+  await ledger().update((value) => {
     if (value.syncLease && value.syncLease.until > Date.now()) {
       throw new Error(
         "Luma is syncing. Close the wall and retry in three minutes."

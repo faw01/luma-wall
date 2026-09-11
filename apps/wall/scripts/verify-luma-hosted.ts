@@ -1,19 +1,19 @@
 import { syncHostedLuma } from "../server/hosted-luma";
-import { readLedger } from "../server/hosted-store";
+import { ledger } from "../server/ledger";
 
 async function main() {
   process.loadEnvFile(".env.local");
   const result = await syncHostedLuma();
-  const ledger = await readLedger();
+  const current = await ledger().read();
   console.info(
     JSON.stringify({
       ...result,
-      checkedIn: ledger.board.checkIns.length,
-      emailsSent: Object.values(ledger.board.creditEmails).filter(
+      checkedIn: current.board.checkIns.length,
+      emailsSent: Object.values(current.board.creditEmails).filter(
         (record) => record.status === "sent"
       ).length,
-      lastSyncAt: ledger.lastSyncAt,
-      unusedCodes: ledger.board.unusedCodes.length,
+      lastSyncAt: current.lastSyncAt,
+      unusedCodes: current.board.unusedCodes.length,
     })
   );
 }

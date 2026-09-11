@@ -4,14 +4,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { CreditCheck } from "@repo/checkin/board";
 import { recordCreditCheck } from "@repo/checkin/credits";
 import { checkCursorCredit } from "./cursor-credit-status";
-import { updateLedger } from "./hosted-store";
+import { ledger } from "./ledger";
 
 export async function refreshCreditStatuses(options: {
   codes: readonly string[];
   signal?: AbortSignal;
 }) {
   const owner = randomUUID();
-  const codes = await updateLedger<string[]>((value) => {
+  const codes = await ledger().update<string[]>((value) => {
     const now = Date.now();
     if (
       value.creditAudit.retryAt > now ||
@@ -60,7 +60,7 @@ export async function refreshCreditStatuses(options: {
     }
   }
   await Promise.all([worker(), worker()]);
-  await updateLedger((value) => {
+  await ledger().update((value) => {
     if (value.creditAudit.lease?.owner !== owner) {
       return { changed: false, result: undefined, value };
     }

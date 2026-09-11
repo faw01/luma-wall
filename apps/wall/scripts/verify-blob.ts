@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { boardSchema, emptyBoard } from "@repo/checkin/board";
 import { ingestWebhook } from "@repo/checkin/luma";
+import { blobStore } from "@repo/ledger/blob-store";
 import { del, get, put } from "@vercel/blob";
-import { readJson, updateJson } from "../server/blob-json";
+
+const store = blobStore();
 
 async function verify() {
   process.loadEnvFile(".env.local");
@@ -27,7 +29,7 @@ async function verify() {
       "Private blob must reject unauthenticated reads"
     );
     const apply = (i: number) =>
-      updateJson(path, boardSchema, (currentBoard) => {
+      store.update(path, boardSchema, (currentBoard) => {
         const next = ingestWebhook(currentBoard, {
           data: {
             event_tickets: [{ checked_in_at: "2026-09-11T10:00:00Z" }],
@@ -46,7 +48,7 @@ async function verify() {
     const results = await Promise.all(
       Array.from({ length: 12 }, (_, i) => apply(i % 6))
     );
-    const { value } = await readJson(path, boardSchema);
+    const { value } = await store.read(path, boardSchema);
     assert.equal(value.checkIns.length, 6);
     assert.equal(results.filter((result) => result === "checkedIn").length, 6);
     assert.equal(Object.keys(value.creditByEmail).length, 6);

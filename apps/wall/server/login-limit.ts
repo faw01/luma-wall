@@ -1,13 +1,13 @@
 import "server-only";
+import { blobStore } from "@repo/ledger/blob-store";
 import { z } from "zod";
-import { updateJson } from "./blob-json";
 
 const schema = z.object({
   attempts: z.number().int().nonnegative(),
   start: z.number(),
 });
 export function permitLoginAttempt() {
-  return updateJson("security/login-window.json", schema, (value) => {
+  return blobStore().update("security/login-window.json", schema, (value) => {
     const now = Date.now();
     let attemptWindow = value;
     if (now - attemptWindow.start >= 60_000) {

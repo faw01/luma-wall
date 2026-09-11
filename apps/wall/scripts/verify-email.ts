@@ -3,13 +3,13 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { emptyBoard } from "@repo/checkin/board";
+import { ledgerPath, ledgerSchema } from "@repo/ledger/ledger";
 import { del, put } from "@vercel/blob";
 import nodemailer from "nodemailer";
 import { renderCreditEmail } from "../emails/credits";
 import { EVENT } from "../server/config";
-import { saveRoster } from "../server/hosted-luma";
-import { ledgerPath, ledgerSchema } from "../server/hosted-schema";
-import { deliverHostedCredits, readLedger } from "../server/hosted-store";
+import { deliverHostedCredits } from "../server/hosted-store";
+import { ledger, ledgerNamespace } from "../server/ledger";
 import { smtpMailer } from "../server/mailer";
 
 async function main() {
@@ -66,7 +66,7 @@ async function main() {
     syncRetryAt: 0,
     version: 1,
   });
-  const blobPath = ledgerPath();
+  const blobPath = ledgerPath(ledgerNamespace());
   assert.ok(blobPath.startsWith("email-test-"));
   await put(blobPath, JSON.stringify(fixture), {
     access: "private",
@@ -80,28 +80,28 @@ async function main() {
       user_email: account.user,
       user_name: "Sample Guest",
     };
-    await saveRoster(owner, [guest]);
+    await ledger().saveRoster(owner, [guest]);
     process.env.CREDIT_EMAIL_ENABLED = "false";
     await deliverHostedCredits(testMailer);
     assert.deepEqual(
-      (await readLedger()).board.creditEmails,
+      (await ledger().read()).board.creditEmails,
       {},
       "Connecting SMTP must not enable attendee delivery"
     );
     process.env.CREDIT_EMAIL_ENABLED = "true";
     await deliverHostedCredits(testMailer);
-    const first = await readLedger();
+    const first = await ledger().read();
     const receipt = first.board.creditEmails[account.user];
     assert.equal(receipt?.status, "sent", "SMTP must accept the test message");
     assert.equal(first.board.creditByEmail[account.user], fakeCode);
     await deliverHostedCredits(testMailer);
-    await saveRoster(owner, [
+    await ledger().saveRoster(owner, [
       { ...guest, event_tickets: [{ checked_in_at: null }] },
     ]);
-    assert.equal((await readLedger()).board.checkIns.length, 0);
-    await saveRoster(owner, [guest]);
+    assert.equal((await ledger().read()).board.checkIns.length, 0);
+    await ledger().saveRoster(owner, [guest]);
     await deliverHostedCredits(testMailer);
-    const final = await readLedger();
+    const final = await ledger().read();
     assert.deepEqual(final.board.creditEmails[account.user], receipt);
     assert.equal(final.board.creditByEmail[account.user], fakeCode);
     assert.deepEqual(final.board.unusedCodes, ["DEMO-SPARE"]);

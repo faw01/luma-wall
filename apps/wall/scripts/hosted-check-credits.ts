@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { creditReport } from "@repo/checkin/credits";
 import { refreshCreditStatuses } from "../server/hosted-credit-status";
-import { readLedger } from "../server/hosted-store";
+import { ledger } from "../server/ledger";
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: sequential polling, retry bookkeeping, and summary reporting for one operator command; splitting it would scatter state across files for no behavior gain.
 async function main() {
@@ -11,7 +11,7 @@ async function main() {
   if (!destination || existsSync(destination)) {
     throw new Error("Provide a new private output CSV path.");
   }
-  const { board } = await readLedger();
+  const { board } = await ledger().read();
   let pending = [
     ...new Set([...Object.values(board.creditByEmail), ...board.unusedCodes]),
   ];
@@ -43,7 +43,7 @@ async function main() {
       await delay(5000);
     }
   }
-  const current = await readLedger();
+  const current = await ledger().read();
   writeFileSync(destination, creditReport(current.board), {
     flag: "wx",
     mode: 0o600,

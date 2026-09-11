@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { creditReport } from "@repo/checkin/credits";
-import { readLedger } from "../server/hosted-store";
+import { ledger } from "../server/ledger";
 
 async function main() {
   process.loadEnvFile(".env.local");
@@ -8,7 +8,7 @@ async function main() {
   if (!destination) {
     throw new Error("Provide a private output CSV path.");
   }
-  const { board } = await readLedger();
+  const { board } = await ledger().read();
   writeFileSync(destination, creditReport(board), { flag: "wx", mode: 0o600 });
   console.info(
     "Exported code assignments, attendance, delivery and redemption status to the private CSV."

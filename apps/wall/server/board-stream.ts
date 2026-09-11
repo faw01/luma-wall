@@ -1,14 +1,10 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { type BoardSnapshot, boardSnapshot } from "@repo/checkin/snapshot";
 import { creditEmailDeliveryEnabled } from "./config";
-import {
-  claimLumaSession,
-  heartbeatLuma,
-  releaseLuma,
-  saveRoster,
-} from "./hosted-luma";
 import { deliverHostedCredits } from "./hosted-store";
+import { ledger } from "./ledger";
 import { openLuma } from "./luma-connection";
 import { gmailConfigured } from "./mailer";
 export type BoardEvent =
@@ -22,7 +18,7 @@ export async function* boardEvents(
   const deadline = Date.now() + 110_000;
   while (!signal.aborted && Date.now() < deadline) {
     // biome-ignore lint/performance/noAwaitInLoops: only one lease holder may claim the Luma session at a time, so each attempt waits for the previous one to settle.
-    const claim = await claimLumaSession(true);
+    const claim = await ledger().claimSyncLease(randomUUID(), true);
     if (!claim.owner) {
       yield {
         data: boardSnapshot(claim.ledger.board, claim.ledger.lastSyncAt),
@@ -43,25 +39,25 @@ export async function* boardEvents(
       };
       const canMail = creditEmailDeliveryEnabled() && gmailConfigured();
       client = await openLuma(claim.owner, claim.ledger, signal);
-      let { ledger } = claim;
+      let state = claim.ledger;
       let fingerprint = "";
       let lastRoster = 0;
       while (!signal.aborted && Date.now() < deadline) {
         const started = Date.now();
         // biome-ignore lint/performance/noAwaitInLoops: the SSE loop is paced to one poll per second; the reads inside it are deliberately sequential.
         const current = await client.fingerprint();
-        if (started - (ledger.lastSyncAt ?? 0) >= 30_000) {
-          ledger = await heartbeatLuma(claim.owner);
+        if (started - (state.lastSyncAt ?? 0) >= 30_000) {
+          state = await ledger().heartbeat(claim.owner);
         }
         if (
           (current !== fingerprint && started - lastRoster >= 3000) ||
           started - lastRoster >= 15_000
         ) {
-          ledger = await saveRoster(claim.owner, await client.guests());
+          state = await ledger().saveRoster(claim.owner, await client.guests());
           lastRoster = Date.now();
           fingerprint = current;
           yield {
-            data: boardSnapshot(ledger.board, Date.now()),
+            data: boardSnapshot(state.board, Date.now()),
             type: "snapshot",
           };
         }
@@ -86,7 +82,7 @@ export async function* boardEvents(
     } finally {
       await mailTask;
       await client?.close().catch(() => undefined);
-      await releaseLuma(claim.owner, failed);
+      await ledger().releaseSyncLease(claim.owner, failed);
     }
   }
 }

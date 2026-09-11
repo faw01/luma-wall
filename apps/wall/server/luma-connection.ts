@@ -2,9 +2,9 @@ import "server-only";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Ledger } from "@repo/ledger/ledger";
 import { z } from "zod";
-import type { Ledger } from "./hosted-schema";
-import { updateLedger } from "./hosted-store";
+import { ledger } from "./ledger";
 
 const timestamp = z
   .string()
@@ -47,10 +47,10 @@ const metadata = {
 };
 export async function openLuma(
   owner: string,
-  ledger: Ledger,
+  current: Ledger,
   signal: AbortSignal
 ) {
-  const { connection } = ledger;
+  const { connection } = current;
   const provider: OAuthClientProvider = {
     clientInformation: () => connection.client,
     clientMetadata: metadata,
@@ -67,16 +67,7 @@ export async function openLuma(
       // interactive authorization is not supported here.
     },
     async saveTokens(tokens) {
-      await updateLedger((value) => {
-        if (
-          value.syncLease?.owner !== owner ||
-          value.syncLease.until <= Date.now()
-        ) {
-          throw new Error("Luma lease expired.");
-        }
-        value.connection.tokens = tokens;
-        return { changed: true, result: undefined, value };
-      });
+      await ledger().saveTokens(owner, tokens);
       connection.tokens = tokens;
     },
     tokens: () => connection.tokens,
@@ -117,7 +108,7 @@ export async function openLuma(
     close: () => client.close(),
     async fingerprint() {
       const event = eventSchema.parse(
-        await read("get_event", { event_id: ledger.eventId })
+        await read("get_event", { event_id: current.eventId })
       );
       return JSON.stringify(event.guest_status_to_counts);
     },
@@ -129,7 +120,7 @@ export async function openLuma(
         // biome-ignore lint/performance/noAwaitInLoops: Luma is cursor-paginated, so each page must be fetched after the previous page hands back its cursor.
         const raw = await read("list_guests", {
           approval_status: "approved",
-          event_id: ledger.eventId,
+          event_id: current.eventId,
           limit: 50,
           ...(cursor ? { cursor } : {}),
         });

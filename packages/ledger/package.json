@@ -1,0 +1,28 @@
+{
+  "name": "@repo/ledger",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./blob-store": "./blob-store.ts",
+    "./ledger": "./ledger.ts",
+    "./store": "./store.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "@repo/checkin": "workspace:*",
+    "@vercel/blob": "2.8.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.1"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  }
+}

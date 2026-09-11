@@ -1,20 +1,21 @@
 import { emptyBoard } from "@repo/checkin/board";
 import { expect, it, vi } from "vitest";
 import { boardEvents } from "./board-stream";
-import { claimLumaSession, releaseLuma } from "./hosted-luma";
+import { ledger } from "./ledger";
 import { openLuma } from "./luma-connection";
 
 vi.mock("server-only", () => ({}));
-vi.mock("./hosted-luma", () => ({
-  claimLumaSession: vi.fn(),
-  heartbeatLuma: vi.fn(),
-  releaseLuma: vi.fn(),
+const handle = {
+  claimSyncLease: vi.fn(),
+  heartbeat: vi.fn(),
+  releaseSyncLease: vi.fn(),
   saveRoster: vi.fn(),
-}));
+};
+vi.mock("./ledger", () => ({ ledger: () => handle }));
 vi.mock("./luma-connection", () => ({ openLuma: vi.fn() }));
 
 it("releases the Luma lease if the viewer closes after the first snapshot", async () => {
-  vi.mocked(claimLumaSession).mockResolvedValue({
+  handle.claimSyncLease.mockResolvedValue({
     ledger: {
       board: emptyBoard(),
       connection: {
@@ -37,6 +38,6 @@ it("releases the Luma lease if the viewer closes after the first snapshot", asyn
     value: { data: { checkedIn: 0 }, type: "snapshot" },
   });
   await events.return(undefined);
-  expect(releaseLuma).toHaveBeenCalledWith("test-owner", false);
+  expect(ledger().releaseSyncLease).toHaveBeenCalledWith("test-owner", false);
   expect(openLuma).not.toHaveBeenCalled();
 });
