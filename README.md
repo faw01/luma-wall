@@ -7,4 +7,4 @@ bun install
 bun run dev
 ```
 
-`apps/wall` is the Next.js app. `packages/*` hold the shared config and, as they land, the check-in domain, the ledger, the Luma and mail adapters, and the design system. `docs/operating-the-wall.md` covers setup, credits and verification.
+`apps/wall` is the Next.js app. `packages/*` hold the check-in domain, the ledger, the Luma and mail adapters, the design system, and shared config; `docs/architecture-2026-09-12.md` says what each hides. `docs/operating-the-wall.md` covers setup, credits and verification.
