@@ -7,6 +7,7 @@ export const emailDarkStyles = `
     .email-main h1, .email-main h2, .email-greeting, .email-closing,
     .email-signature, .email-resources a { color: #f4f4ef !important; }
     .email-paragraph { color: #b8b8b3 !important; }
+    .email-code { color: #f4f4ef !important; }
     .email-paragraph a { color: #f4f4ef !important; }
     .email-divider { border-top-color: #30302d !important; }
     .email-redeem { background-color: #f4f4ef !important; color: #101010 !important; }

@@ -19,13 +19,26 @@ import { CreditBalanceExample } from "./credit-balance-example";
 import { emailCornerRadius, emailDarkStyles } from "./theme";
 import { TrialCard } from "./trial-card";
 
+/**
+ * One template, two kinds of grant — which is what the body below already
+ * expressed: `redeemUrl` renders the button and hides the code, and only its
+ * absence falls back to printing the code for the guest to paste.
+ *
+ * The union says the same thing in the type, so the one combination the body
+ * cannot render — neither a code nor a link — is unrepresentable:
+ *
+ *   { code }              a unique code from the pool, no redeem URL configured
+ *   { code, redeemUrl }   that code, wrapped in a per-code redeem URL
+ *   { redeemUrl }         the shared event link, which has no code at all
+ */
 export type CreditEmailInput = {
   firstName: string;
-  code: string;
   eventName: string;
-  redeemUrl?: string;
   assetBaseUrl?: string;
-};
+} & (
+  | { code: string; redeemUrl?: string }
+  | { code?: undefined; redeemUrl: string }
+);
 
 const fontFamily =
   '"Universal Sans Display", "Universal Sans Display Trial 400", "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -177,29 +190,36 @@ export default function CreditsEmail({
                   margin: "32px 0",
                 }}
               />
-              <Heading as="h2" style={sectionHeading}>
-                Set up Grok Bot
-              </Heading>
-              <Text className="email-paragraph" style={paragraph}>
-                <Link href={setupUrl} style={resourceLink}>
-                  Get started with Grok Bot
-                </Link>{" "}
-                and choose Sign in with Cursor or Create an account.
-              </Text>
-              <Text className="email-paragraph" style={paragraph}>
-                Next, choose Activate Trial and enter your card details.
-              </Text>
-              <TrialCard />
-              <Text
-                className="email-paragraph"
-                style={{ ...paragraph, marginBottom: "32px" }}
-              >
-                Then click{" "}
-                <Link href={dashboardUrl} style={resourceLink}>
-                  Return to Dashboard
-                </Link>{" "}
-                at the bottom of the page.
-              </Text>
+              {/* Only the code path needs the trial walkthrough: a code has to
+                  be redeemed against an active trial account. Shared-link
+                  guests (the first 150) skip straight to the button. */}
+              {redeemUrl ? null : (
+                <>
+                  <Heading as="h2" style={sectionHeading}>
+                    Set up Grok Bot
+                  </Heading>
+                  <Text className="email-paragraph" style={paragraph}>
+                    <Link href={setupUrl} style={resourceLink}>
+                      Get started with Grok Bot
+                    </Link>{" "}
+                    and choose Sign in with Cursor or Create an account.
+                  </Text>
+                  <Text className="email-paragraph" style={paragraph}>
+                    Next, choose Activate Trial and enter your card details.
+                  </Text>
+                  <TrialCard />
+                  <Text
+                    className="email-paragraph"
+                    style={{ ...paragraph, marginBottom: "32px" }}
+                  >
+                    Then click{" "}
+                    <Link href={dashboardUrl} style={resourceLink}>
+                      Return to Dashboard
+                    </Link>{" "}
+                    at the bottom of the page.
+                  </Text>
+                </>
+              )}
               <Heading as="h2" style={sectionHeading}>
                 {redeemUrl ? "Redeem your credits" : "Redeem your code"}
               </Heading>
@@ -237,8 +257,9 @@ export default function CreditsEmail({
                     Your Grok Bot credit code
                   </Text>
                   <Text
+                    className="email-code"
                     style={{
-                      color: "#d7d7d0",
+                      color: "#171717",
                       fontSize: "14px",
                       lineHeight: "24px",
                       margin: "8px 0 32px",
