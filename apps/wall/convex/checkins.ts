@@ -4,8 +4,9 @@
 // Both entry points are internal. The browser never writes; it only subscribes
 // to board.snapshot.
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
-import { assignCodeFor } from "./credits";
+import { grantFor } from "./grants";
 import { fastChainIsAlive, requireEvent } from "./lib/event";
 import {
   activeGuests,
@@ -31,7 +32,13 @@ const MAX_ROSTER = 2000;
  */
 const WEBHOOK_RECONCILE_MS = 60_000;
 
-const creditOutcome = v.union(
+/**
+ * What the guest was handed. "shared" is the primary path (the capped shared
+ * redeem link); "code" is the fallback once that cap is spent. "alreadySent"
+ * covers both kinds — grants.grantFor refuses a second grant of either.
+ */
+const grantOutcome = v.union(
+  v.literal("shared"),
   v.literal("code"),
   v.literal("alreadySent"),
   v.literal("noneAvailable"),
@@ -49,12 +56,13 @@ const creditOutcome = v.union(
  *   2. Guests whose check-in was undone in Luma disappear — they simply were
  *      not replayed. Here that is an explicit delete of every row whose guestId
  *      is absent from the roster (the loop near the bottom).
- *   3. Credits already assigned survive, because they lived on the board root,
+ *   3. Grants already made survive, because they lived on the board root,
  *      which reconcileGuests spread through untouched. Here they survive
- *      because this mutation never writes the credits table except to hand out
- *      a new code: a removed guest keeps their code, and it is never returned
- *      to the pool. That matches the old behaviour exactly — unusedCodes never
- *      grew back.
+ *      because this mutation never writes the credits or sharedGrants tables
+ *      except to hand out a new grant: a removed guest keeps their code or
+ *      their shared link, and neither is returned to the pool or to the cap.
+ *      That matches the old behaviour exactly — unusedCodes never grew back —
+ *      and it is what makes a re-check-in return the same grant.
  *
  * De-duplication (same guestId, or same non-blank normalised email) happens in
  * activeGuests, in arrival order, so the earliest check-in wins as it did when
@@ -91,6 +99,7 @@ export const applyRoster = internalMutation({
     let removed = 0;
     let codesAssigned = 0;
     let codesExhausted = 0;
+    let sharedGranted = 0;
     let latestName: string | null = null;
 
     for (const guest of active) {
@@ -132,12 +141,17 @@ export const applyRoster = internalMutation({
       }
 
       // The old reconcile ran assignUnusedCode for every active guest on every
-      // sync; it short-circuited on `alreadySent`. Same here.
+      // sync; it short-circuited on `alreadySent`. Same here, except the grant
+      // is now a shared link until the cap is spent — and grantFor advances
+      // that cap inside this transaction, so guest N of this very loop sees
+      // guest N-1's grant.
       if (emailKey !== "") {
-        const credit = await assignCodeFor(ctx, guest.email);
-        if (credit.kind === "code") {
+        const grant = await grantFor(ctx, guest.email);
+        if (grant.kind === "code") {
           codesAssigned += 1;
-        } else if (credit.kind === "noneAvailable") {
+        } else if (grant.kind === "shared") {
+          sharedGranted += 1;
+        } else if (grant.kind === "noneAvailable") {
           codesExhausted += 1;
         }
       }
@@ -167,21 +181,34 @@ export const applyRoster = internalMutation({
       lastSyncAt: Date.now(),
     });
 
+    // Nothing else drains the mail outbox, so a grant has to schedule its own
+    // delivery. Guarded on an actual grant: an unchanged roster (the common
+    // case, every poll) must not queue an action that would find nothing.
+    if (codesAssigned + sharedGranted > 0) {
+      await ctx.scheduler.runAfter(0, internal.mail.deliverCredits, {});
+    }
+
     return {
       added,
       checkedIn: active.length,
       codesAssigned,
       codesExhausted,
       removed,
+      sharedGranted,
       updated,
     };
   },
   returns: v.object({
     added: v.number(),
     checkedIn: v.number(),
+    // Codes popped from the pool this pass, i.e. guests past the shared cap.
     codesAssigned: v.number(),
+    // Guests who were owed something and got nothing: the shared cap is spent
+    // AND the code pool is empty.
     codesExhausted: v.number(),
     removed: v.number(),
+    // Shared redeem links handed out this pass.
+    sharedGranted: v.number(),
     updated: v.number(),
   }),
 });
@@ -191,7 +218,9 @@ export const applyRoster = internalMutation({
  *
  * Idempotent by guestId — a redelivery of the same payload finds the row and
  * reports "duplicate" without touching anything, and without consuming a second
- * credit code (assignCodeFor is keyed by email and is itself idempotent).
+ * grant (grants.grantFor is keyed by email and is itself idempotent, so even a
+ * guest whose check-in was undone and redone is handed back what they already
+ * hold rather than a shared link on top of a code).
  */
 export const ingestGuest = internalMutation({
   args: { guest: parsedGuestValidator },
@@ -211,7 +240,7 @@ export const ingestGuest = internalMutation({
       // Removing it here converges to the same state, just sooner. Change this
       // branch back to a plain `ignored` for strict parity.
       if (!byGuestId) {
-        return { credit: null, effect: "ignored" as const };
+        return { effect: "ignored" as const, grant: null };
       }
       await ctx.db.delete("checkIns", byGuestId._id);
       const event = await requireEvent(ctx);
@@ -221,7 +250,7 @@ export const ingestGuest = internalMutation({
         // The wall should stop naming someone who is no longer on it.
         lastPrompt: next === 0 ? WAITING_PROMPT : event.lastPrompt,
       });
-      return { credit: null, effect: "removed" as const };
+      return { effect: "removed" as const, grant: null };
     }
 
     const byEmail =
@@ -235,7 +264,7 @@ export const ingestGuest = internalMutation({
     if (byGuestId || byEmail) {
       // applyCheckIn kept the first check-in and reported the later one as a
       // duplicate, changing neither the arrivals nor lastPrompt.
-      return { credit: null, effect: "duplicate" as const };
+      return { effect: "duplicate" as const, grant: null };
     }
 
     await ctx.db.insert("checkIns", {
@@ -246,10 +275,11 @@ export const ingestGuest = internalMutation({
       guestId: guest.guestId,
     });
 
-    const credit =
-      emailKey === "" ? null : await assignCodeFor(ctx, guest.email);
-    const tookCode = credit?.kind === "code" ? 1 : 0;
+    const grant = emailKey === "" ? null : await grantFor(ctx, guest.email);
+    const tookCode = grant?.kind === "code" ? 1 : 0;
 
+    // Read AFTER the grant: grantFor patches sharedRedeemUsed itself, and this
+    // patch must not be built from a snapshot taken before that write.
     const event = await requireEvent(ctx);
     await ctx.db.patch("event", event._id, {
       checkedInCount: event.checkedInCount + 1,
@@ -258,16 +288,20 @@ export const ingestGuest = internalMutation({
       lastPrompt: promptFor(guest.firstName),
     });
 
-    return { credit: credit?.kind ?? null, effect: "checkedIn" as const };
+    if (grant) {
+      await ctx.scheduler.runAfter(0, internal.mail.deliverCredits, {});
+    }
+
+    return { effect: "checkedIn" as const, grant: grant?.kind ?? null };
   },
   returns: v.object({
-    credit: creditOutcome,
     effect: v.union(
       v.literal("checkedIn"),
       v.literal("duplicate"),
       v.literal("removed"),
       v.literal("ignored")
     ),
+    grant: grantOutcome,
   }),
 });
 

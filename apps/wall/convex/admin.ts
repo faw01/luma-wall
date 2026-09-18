@@ -3,7 +3,15 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { fastChainIsAlive, readEvent, requireEvent } from "./lib/event";
+import { releaseAssignment } from "./credits";
+import {
+  fastChainIsAlive,
+  parseSharedCap,
+  parseSharedUrl,
+  readEvent,
+  requireEvent,
+  sharedLinkState,
+} from "./lib/event";
 import { DEFAULT_CAPACITY, WAITING_PROMPT } from "./lib/guests";
 
 /**
@@ -114,6 +122,112 @@ export const connection = internalQuery({
       tokensJson: v.string(),
     })
   ),
+});
+
+/**
+ * Give a code back, or retire one that leaked.
+ *
+ *   npx convex run admin:releaseCredit '{"email":"guest@example.com"}'
+ *   npx convex run admin:releaseCredit '{"code":"05RZ-...","burn":true}'
+ *
+ * Exactly one of `code` or `email`: the undo-an-assignment case knows the
+ * guest, and the leaked-code case knows the code — usually from a screenshot,
+ * where the email may not even be visible.
+ *
+ * `burn` defaults to false, which recycles the code into the pool. Pass true
+ * when the code itself is compromised: it is then retired for good rather than
+ * handed to the next guest through the door. See credits.releaseAssignment for
+ * what each answer means; the whole thing is one transaction, so the row and
+ * the counters can never disagree.
+ */
+export const releaseCredit = internalMutation({
+  args: {
+    burn: v.optional(v.boolean()),
+    code: v.optional(v.string()),
+    email: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const code = args.code?.trim() ?? "";
+    const email = args.email?.trim() ?? "";
+    if ((code === "") === (email === "")) {
+      throw new Error("Pass exactly one of code or email.");
+    }
+    return await releaseAssignment(ctx, {
+      burn: args.burn ?? false,
+      by: code === "" ? { email } : { code },
+    });
+  },
+  returns: v.union(
+    v.literal("released"),
+    v.literal("burned"),
+    v.literal("not-assigned"),
+    v.literal("unknown")
+  ),
+});
+
+/** The shape sharedLinkState returns, for both setSharedLink and status. */
+const sharedLinkView = v.object({
+  active: v.boolean(),
+  cap: v.number(),
+  enabled: v.boolean(),
+  remaining: v.number(),
+  url: v.union(v.string(), v.null()),
+  used: v.number(),
+});
+
+/**
+ * The shared redeem link and its cap.
+ *
+ *   npx convex run admin:setSharedLink \
+ *     '{"url":"https://cursor.com/redeem/event/1232kuala-lumpur-...","cap":150}'
+ *
+ * Every argument is optional and only what is passed is written, so the cap can
+ * be moved without re-pasting the URL:
+ *
+ *   npx convex run admin:setSharedLink '{"cap":200}'
+ *   npx convex run admin:setSharedLink '{"enabled":false}'   # back to codes
+ *   npx convex run admin:setSharedLink '{"url":""}'          # clear the link
+ *
+ * Deliberately a mutation and not an env var or a constant, for the same reason
+ * goLive is: the provider can move the cap or reissue the link mid-event, and
+ * neither an env var nor a redeploy is available to someone standing at a door
+ * with a queue in front of them.
+ *
+ * Lowering the cap below what is already used is allowed and means "no more
+ * shared links" — guests who already hold one keep it. `used` is never reset:
+ * it counts the rows in sharedGrants, so a genuinely fresh link with a fresh
+ * allowance is expressed by raising the cap by that allowance.
+ */
+export const setSharedLink = internalMutation({
+  args: {
+    cap: v.optional(v.number()),
+    enabled: v.optional(v.boolean()),
+    url: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const event = await requireEvent(ctx);
+    const patch: {
+      sharedRedeemCap?: number;
+      sharedRedeemEnabled?: boolean;
+      sharedRedeemUrl?: string;
+    } = {};
+    if (args.url !== undefined) {
+      // parseSharedUrl returns null for "", and patching a field to undefined
+      // removes it — which is how the link is cleared.
+      patch.sharedRedeemUrl = parseSharedUrl(args.url) ?? undefined;
+    }
+    if (args.cap !== undefined) {
+      patch.sharedRedeemCap = parseSharedCap(args.cap);
+    }
+    if (args.enabled !== undefined) {
+      patch.sharedRedeemEnabled = args.enabled;
+    }
+    await ctx.db.patch("event", event._id, patch);
+    // Re-read rather than reason about the patch: what comes back is what the
+    // next check-in will see.
+    return sharedLinkState(await requireEvent(ctx));
+  },
+  returns: sharedLinkView,
 });
 
 /**
@@ -229,20 +343,39 @@ export const reset = internalMutation({
       // biome-ignore lint/performance/noAwaitInLoops: a bounded wipe inside one transaction; the deletes must be sequential so a partial failure rolls the whole reset back.
       await ctx.db.delete("credits", row._id);
     }
+    // The shared grants go with them, and sharedRedeemUsed goes back to zero in
+    // the same transaction — the counter is only ever the number of rows in
+    // this table, and a rehearsal that spent the cap must not eat into the real
+    // event's allowance. The url and cap survive, like eventId and capacity.
+    const grants = await ctx.db.query("sharedGrants").take(MAX_WIPE);
+    for (const row of grants) {
+      // biome-ignore lint/performance/noAwaitInLoops: a bounded wipe inside one transaction; the deletes must be sequential so a partial failure rolls the whole reset back.
+      await ctx.db.delete("sharedGrants", row._id);
+    }
     const event = await requireEvent(ctx);
     await ctx.db.patch("event", event._id, {
       checkedInCount: 0,
       creditsAssigned: 0,
+      creditsBurned: 0,
       creditsUnused: 0,
       lastPollError: undefined,
       lastPollErrorAt: undefined,
       lastPrompt: WAITING_PROMPT,
       lastSyncAt: undefined,
       reconcileClaimedAt: undefined,
+      sharedRedeemUsed: 0,
     });
-    return { checkIns: checkIns.length, credits: credits.length };
+    return {
+      checkIns: checkIns.length,
+      credits: credits.length,
+      sharedGrants: grants.length,
+    };
   },
-  returns: v.object({ checkIns: v.number(), credits: v.number() }),
+  returns: v.object({
+    checkIns: v.number(),
+    credits: v.number(),
+    sharedGrants: v.number(),
+  }),
 });
 
 /**
@@ -261,6 +394,10 @@ export const status = internalQuery({
       capacity: event.capacity,
       checkedInCount: event.checkedInCount,
       creditsAssigned: event.creditsAssigned,
+      // Codes retired by admin:releaseCredit with burn. assigned + burned +
+      // unused is the size of the pool; a burned code is in neither of the
+      // other two.
+      creditsBurned: event.creditsBurned ?? 0,
       creditsUnused: event.creditsUnused,
       eventId: event.eventId,
       fastPollAt: event.fastPollAt ?? null,
@@ -270,6 +407,10 @@ export const status = internalQuery({
       lastPrompt: event.lastPrompt,
       lastSyncAt: event.lastSyncAt ?? null,
       liveUntil: event.liveUntil ?? null,
+      // The shared-link dial: the url in force, the cap, how many of it have
+      // been handed out, and how many are left before check-ins fall back to
+      // the code pool. `active` is the whole question in one boolean.
+      sharedLink: sharedLinkState(event),
     };
   },
   returns: v.union(
@@ -278,6 +419,7 @@ export const status = internalQuery({
       capacity: v.number(),
       checkedInCount: v.number(),
       creditsAssigned: v.number(),
+      creditsBurned: v.number(),
       creditsUnused: v.number(),
       eventId: v.string(),
       // The fast-poll dial. fastPollToken is the live chain's identity, not a
@@ -290,6 +432,7 @@ export const status = internalQuery({
       lastPrompt: v.string(),
       lastSyncAt: v.union(v.number(), v.null()),
       liveUntil: v.union(v.number(), v.null()),
+      sharedLink: sharedLinkView,
     })
   ),
 });

@@ -86,7 +86,19 @@ export default defineSchema({
     ),
     // Explicit status rather than `assignedEmail === undefined`, so "find one
     // unused code" is a real index lookup instead of a scan.
-    status: v.union(v.literal("unused"), v.literal("assigned")),
+    //
+    // "burned" is a code that must never be handed to anyone again — one that
+    // leaked, was screenshotted, or was posted somewhere public. It is a third
+    // value on the SAME field rather than a `burnedAt` flag precisely because
+    // of that index: assignCodeFor reads the "unused" partition, so a burned
+    // row leaves the candidate pool by construction, with no filter to forget
+    // and no scan to pay for. Additive for the live rows, which are all
+    // "unused" or "assigned" and stay valid.
+    status: v.union(
+      v.literal("unused"),
+      v.literal("assigned"),
+      v.literal("burned")
+    ),
   })
     .index("by_code", ["code"])
     // .first() on this index is the "shift the head off unusedCodes[]" move:
@@ -105,6 +117,11 @@ export default defineSchema({
     capacity: v.number(),
     checkedInCount: v.number(),
     creditsAssigned: v.number(),
+    // Codes retired by admin:releaseCredit with burn. Optional because the live
+    // rows predate it; absent reads as 0. Counted separately so the three
+    // counters still add up to the size of the pool — a burned code is neither
+    // assigned nor available, and creditsUnused must not include it.
+    creditsBurned: v.optional(v.number()),
     creditsUnused: v.number(),
     eventId: v.string(),
     // Heartbeat: when the current chain last claimed a hop. A chain whose
@@ -140,6 +157,32 @@ export default defineSchema({
     // webhook ran a full Luma sync on every delivery; this caps that at one
     // sync per WEBHOOK_RECONCILE_MS no matter how many guests arrive at once.
     reconcileClaimedAt: v.optional(v.number()),
+
+    // --- The shared redeem link: the primary handout (admin:setSharedLink) ---
+    //
+    // The provider now issues ONE URL that anyone may redeem, capped by them at
+    // a fixed number of redemptions. So the default handout is that URL, and
+    // the per-guest code pool below becomes the fallback for everyone past the
+    // cap.
+    //
+    // State, not configuration, for the same reason liveUntil is: a cap the
+    // provider moves — or a link they reissue — must be changeable from the
+    // door, and both an env var and a constant would need a redeploy. All four
+    // are optional because production already holds rows; sharedLinkState()
+    // in lib/sharedLink.ts is the one place their defaults are decided.
+    //
+    // Hard cap on shared grants. 0 (the default) means the shared path is off.
+    sharedRedeemCap: v.optional(v.number()),
+    // The off switch that does not lose the url and cap. Absent means on, so
+    // setting a url and a cap is all it takes to turn the shared path on.
+    sharedRedeemEnabled: v.optional(v.boolean()),
+    // The URL itself. Never leaves the backend except in a guest's own email.
+    sharedRedeemUrl: v.optional(v.string()),
+    // The counter the cap is checked against, incremented in the SAME
+    // transaction as the sharedGrants insert it counts — which is what makes
+    // "the 151st guest never gets the link" true under concurrent check-ins.
+    // Invariant: equal to the number of rows in sharedGrants.
+    sharedRedeemUsed: v.optional(v.number()),
   }),
 
   // Singleton. The Luma MCP OAuth client + tokens, which the MCP SDK refreshes
@@ -151,4 +194,46 @@ export default defineSchema({
     tokensJson: v.string(),
     updatedAt: v.number(),
   }),
+
+  // One row per guest handed the shared redeem link — the shared path's
+  // equivalent of an assigned `credits` row, and the reason a shared grant
+  // needs no row in the code pool.
+  //
+  // WHY NOT a credits row whose `code` is the URL: `credits` is an inventory of
+  // 300 single-use codes. Injecting fake rows would corrupt creditsUnused /
+  // creditsAssigned, hand the same "code" to the redemption audit (which is
+  // keyed by code, one row per code), and make "pop the next unused code"
+  // depend on rows that were never imported. The two grants are different
+  // things — one is drawn from a finite pool, the other is a counter against a
+  // shared URL — so they get different tables.
+  //
+  // Delivery mirrors credits' flattened delivery columns exactly, so
+  // credits.claimForDelivery can drain both queues with the same moves.
+  sharedGrants: defineTable({
+    deliveryAt: v.optional(v.number()),
+    deliveryError: v.optional(v.string()),
+    deliveryMessageId: v.optional(v.string()),
+    // Required, not optional: this table is new, so there are no live rows for
+    // a required field to fail validation against. Same five states as
+    // credits.deliveryStatus; "pending" is set the moment the grant is made.
+    deliveryStatus: v.union(
+      v.literal("pending"),
+      v.literal("sending"),
+      v.literal("sent"),
+      v.literal("failed"),
+      v.literal("skipped")
+    ),
+    // normalizeEmail(email). The join key AND the delivery address, exactly as
+    // credits.assignedEmail is — normalizeEmail only trims and lowercases.
+    // Unique by construction: grants.grantFor refuses a second grant of any
+    // kind to an email that already holds one.
+    emailKey: v.string(),
+    grantedAt: v.number(),
+    // The URL as it stood when the grant was made, snapshotted rather than read
+    // back off the event row at send time — editing the link mid-event must not
+    // silently change what an already-granted guest is owed.
+    url: v.string(),
+  })
+    .index("by_emailKey", ["emailKey"])
+    .index("by_deliveryStatus", ["deliveryStatus"]),
 });

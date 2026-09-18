@@ -13,6 +13,7 @@ import type * as board from "../board.js";
 import type * as checkins from "../checkins.js";
 import type * as credits from "../credits.js";
 import type * as crons from "../crons.js";
+import type * as grants from "../grants.js";
 import type * as http from "../http.js";
 import type * as lib_event from "../lib/event.js";
 import type * as lib_guests from "../lib/guests.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   checkins: typeof checkins;
   credits: typeof credits;
   crons: typeof crons;
+  grants: typeof grants;
   http: typeof http;
   "lib/event": typeof lib_event;
   "lib/guests": typeof lib_guests;

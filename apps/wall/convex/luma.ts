@@ -55,6 +55,7 @@ type RosterResult = {
   codesAssigned: number;
   codesExhausted: number;
   removed: number;
+  sharedGranted: number;
   updated: number;
 };
 
@@ -255,6 +256,7 @@ async function runPoll(ctx: ActionCtx): Promise<PollResult> {
     guests: guests.length,
     ok: true as const,
     removed: result.removed,
+    sharedGranted: result.sharedGranted,
     updated: result.updated,
   };
 }
@@ -320,6 +322,7 @@ export const poll = internalAction({
       guests: v.number(),
       ok: v.literal(true),
       removed: v.number(),
+      sharedGranted: v.number(),
       updated: v.number(),
     }),
     v.object({ ok: v.literal(false), reason: v.string() })

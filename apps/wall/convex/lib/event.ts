@@ -61,3 +61,87 @@ export async function requireEvent(ctx: MutationCtx): Promise<Doc<"event">> {
   }
   return created;
 }
+
+// --- The shared redeem link, read and written in one place -------------------
+//
+// Four optional fields on the singleton describe one thing: whether the next
+// guest gets the shared URL instead of a code from the pool. Every caller — the
+// grant path, admin:setSharedLink, admin:status — goes through
+// sharedLinkState() rather than re-deciding what an absent field means, so "on"
+// cannot mean one thing at the door and another on the dashboard.
+//
+// They live here, with the rest of the singleton's semantics, because a Convex
+// module path cannot contain a hyphen and this repo's lint insists filenames be
+// kebab-case: there is no legal filename for a `sharedLink` module.
+
+/** Refuses a typo'd cap outright; the real provider cap is 150. */
+const MAX_SHARED_CAP = 1_000_000;
+
+export type SharedLinkState = {
+  /** The whole question, answered: does the next new guest get the URL? */
+  active: boolean;
+  cap: number;
+  enabled: boolean;
+  remaining: number;
+  url: string | null;
+  used: number;
+};
+
+/**
+ * Absent fields resolve to "off": cap 0 with no url, which is what production
+ * looks like until admin:setSharedLink runs. `enabled` is the one field whose
+ * absence means on — otherwise setting a url and a cap would silently do
+ * nothing, and the flag exists only so an operator can switch the path off
+ * without losing both values.
+ */
+export function sharedLinkState(event: Doc<"event">): SharedLinkState {
+  const url = event.sharedRedeemUrl ?? "";
+  const cap = event.sharedRedeemCap ?? 0;
+  const used = event.sharedRedeemUsed ?? 0;
+  const enabled = event.sharedRedeemEnabled !== false;
+  const remaining = Math.max(0, cap - used);
+  return {
+    active: enabled && url !== "" && remaining > 0,
+    cap,
+    enabled,
+    remaining,
+    url: url === "" ? null : url,
+    used,
+  };
+}
+
+/**
+ * The operator's `url` argument. Returns null for "" — the explicit clear —
+ * and otherwise the trimmed string exactly as pasted, since a trailing slash
+ * the provider issued is not ours to normalise away.
+ *
+ * Absolute http(s) only. This string is pasted into a guest's email, and a
+ * runtime-configurable field that reaches an anchor tag has no business
+ * accepting javascript: or data:.
+ */
+export function parseSharedUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch (error) {
+    throw new Error(`url ${trimmed} is not an absolute URL.`, { cause: error });
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error(`url ${trimmed} must be http(s).`);
+  }
+  return trimmed;
+}
+
+/** The operator's `cap` argument: a whole number of redemptions. */
+export function parseSharedCap(raw: number): number {
+  if (!Number.isFinite(raw) || raw < 0 || raw > MAX_SHARED_CAP) {
+    throw new Error(
+      `cap ${raw} is out of range (0 <= cap <= ${MAX_SHARED_CAP}).`
+    );
+  }
+  return Math.floor(raw);
+}

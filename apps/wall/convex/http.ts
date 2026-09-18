@@ -66,7 +66,7 @@ const receiveLumaWebhook = httpAction(async (ctx, request) => {
     const result = await ctx.runMutation(internal.checkins.ingestGuest, {
       guest: parsed.guest,
     });
-    console.log(`luma webhook: ${result.effect} credit=${result.credit}`);
+    console.log(`luma webhook: ${result.effect} grant=${result.grant}`);
   } else {
     console.log(`luma webhook: ignored (${parsed.reason})`);
   }
