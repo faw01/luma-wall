@@ -192,8 +192,11 @@ export default function CreditsEmail({
               />
               {/* Only the code path needs the trial walkthrough: a code has to
                   be redeemed against an active trial account. Shared-link
-                  guests (the first 150) skip straight to the button. */}
-              {redeemUrl ? null : (
+                  guests (the first 150) skip straight to the button.
+                  Gated on `code`, NOT on `redeemUrl` — a code grant normally
+                  has a redeem URL too (CREDIT_REDEEM_URL wraps the code), so
+                  keying off the URL would hide these steps in production. */}
+              {code ? (
                 <>
                   <Heading as="h2" style={sectionHeading}>
                     Set up Grok Bot
@@ -219,14 +222,12 @@ export default function CreditsEmail({
                     at the bottom of the page.
                   </Text>
                 </>
-              )}
+              ) : null}
               <Heading as="h2" style={sectionHeading}>
-                {redeemUrl ? "Redeem your credits" : "Redeem your code"}
+                Redeem your credits
               </Heading>
               <Text className="email-paragraph" style={paragraph}>
-                {redeemUrl
-                  ? "Once your trial is active, redeem your credits below."
-                  : "Redeem the code below with the account you used for your trial."}
+                Once your trial is active, redeem your credits below.
               </Text>
               {redeemUrl ? (
                 <Section
