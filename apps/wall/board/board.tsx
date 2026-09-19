@@ -98,6 +98,7 @@ export function Board({ token }: { token: string }) {
           <p className="title-line muted">
             Check in to claim your Grok Bot credits
           </p>
+          <p className="title-line muted">Credits are sent to your email</p>
         </header>
         <section aria-live="polite" className="hud-count">
           <p className="count-label">Checked in</p>
