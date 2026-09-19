@@ -5,13 +5,13 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { DEFAULT_CAPACITY, WAITING_PROMPT } from "./guests";
 
 /** Cadence of a fast chain's self-reschedule while the door is live. */
-export const FAST_POLL_MS = 30_000;
+export const FAST_POLL_MS = 5000;
 
 /**
  * How long a chain may go without claiming a hop before it is presumed dead
  * and someone else may adopt the token.
  *
- * The floor is one full hop: FAST_POLL_MS (30s) plus luma.ts's POLL_BUDGET_MS
+ * The floor is one full hop: FAST_POLL_MS (5s) plus luma.ts's POLL_BUDGET_MS
  * (25s) is 55s worst case, so a healthy chain re-stamps at least every ~55s.
  * 120s gives that better than 2x of headroom while still being well under the
  * five-minute cron, so the cron is always the thing that revives a dead chain.
